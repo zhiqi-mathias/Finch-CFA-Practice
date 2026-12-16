@@ -1,0 +1,382 @@
+'use strict';
+const el=id=>document.getElementById(id);
+const dialog=el('modal'),letters='ABC',saveKey='finch-cfa-v1';
+const capitalize=s=>s[0].toUpperCase()+s.slice(1);
+const fmt=n=>n.toLocaleString('en-US');
+const day=(ago=0)=>{let d=new Date();d.setDate(d.getDate()-ago);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
+const profile=()=>({topic:'all',practice:{},tests:null,review:null,missed:[],saved:[],seen:{},attempts:0,correct:0,history:[]});
+const defaults=()=>({level:1,mode:'Standard',daily:20,days:{},sound:true,tab:'practice',levels:[null,profile(),profile(),profile()]});
+let state=defaults(),persistent=true;
+try{const prior=JSON.parse(localStorage.getItem(saveKey));if(prior?.levels)state=prior}catch{}
+let page=state.tab,reviewView='missed',size=20,noticeTimer,audioCtx;
+const current=()=>state.levels[state.level];
+const activeTopic=()=>page==='tests'&&current().tests?current().tests.topic:current().topic;
+const today=()=>state.days[day()]||0;
+const xp=()=>state.levels.slice(1).reduce((sum,p)=>sum+p.correct*10,0);
+function streak(){let i=today()?0:1,days=0;while(state.days[day(i++)])days++;return days}
+function save(){
+  state.tab=page;
+  try{localStorage.setItem(saveKey,JSON.stringify(state))}
+  catch{if(persistent){persistent=false;notice('Progress will last for this visit only.')}}
+}
+function notice(msg){
+  clearTimeout(noticeTimer);el('toast').textContent=msg;el('toast').classList.add('show');
+  noticeTimer=setTimeout(()=>el('toast').classList.remove('show'),2100);
+}
+function play(kind){
+  if(!state.sound)return;
+  try{
+    audioCtx??=new(window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+    const notes={right:[587,740,880],wrong:[330,261],done:[523,659,784,1047],on:[659,784],pick:[523]}[kind];
+    notes.forEach((hz,i)=>{
+      const t=audioCtx.currentTime+i*.075,osc=audioCtx.createOscillator(),amp=audioCtx.createGain(),end=kind==='pick'?.055:.24;
+      osc.frequency.value=hz;osc.type='sine';
+      amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(kind==='pick'?.027:.067,t+.01);
+      amp.gain.exponentialRampToValueAtTime(.0001,t+end);osc.connect(amp);amp.connect(audioCtx.destination);
+      osc.start(t);osc.stop(t+end+.01);
+    });
+  }catch{}
+}
+function shuffle(a){
+ const result=a.slice();
+ for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]]}
+ return result;
+}
+function countBy(items,fn){
+ const map=new Map();
+ for(const i of items){const k=fn(i);map.set(k,(map.get(k)||0)+1)}
+ return map;
+}
+const pool=(topic=current().topic)=>bank.filter(q=>q.level===state.level&&(topic==='all'||q.topic===topic));
+function draw(n,topic,first){
+ const p=current(), available=pool(topic),ids=[];
+ const families=new Map();
+ for(const q of available){
+   if(!families.has(q.family))families.set(q.family,[]);
+   families.get(q.family).push(q);
+ }
+ const seen=Object.keys(p.seen).map(k=>byID.get(k)).filter(Boolean);
+ const uses=countBy(seen,q=>q.family);
+ const points=new Map();
+ for(const list of families.values()){
+   list.sort((a,b)=>(p.seen[a.id]||0)-(p.seen[b.id]||0));
+   if(list.length>1){
+    const unseen=shuffle(list.filter(q=>!p.seen[q.id]));
+    list.splice(0,unseen.length,...unseen);
+   }
+ }
+ const firsts=['','1bond0-0','2equity0-0','3alloc0-0'];
+ const picked=new Map();
+ while(ids.length<Math.min(n,available.length)){
+   let candidates=shuffle([...families.values()].filter(f=>f.length).map(f=>f[0]));
+   if(!candidates.length)break;
+   function penalty(q){
+    const rep=picked.get(q.family)||0;
+    return 500*rep+(p.seen[q.id]?60:0)+(points.get(q.topic)||0)*12+Math.min(uses.get(q.family)||0,8);
+   }
+   candidates.sort((a,b)=>penalty(a)-penalty(b));
+   const initial=first&&ids.length===0&&topic==='all';
+   const q=initial?(byID.get(firsts[state.level])||candidates[0]):candidates[0];
+   families.get(q.family).shift();
+   ids.push(q.id);points.set(q.topic,(points.get(q.topic)||0)+1);
+   picked.set(q.family,(picked.get(q.family)||0)+1);
+ }
+ return ids;
+}
+function makeRound(ids,title,topic){
+ const cards=ids.map(id=>{
+   const q=byID.get(id);
+   let order=shuffle([0,1,2]);
+   if(q.numeric){
+      const number=k=>parseFloat(q.choices[k].replaceAll(',','').replace('−','-').replace('$',''));
+      order.sort((a,b)=>number(a)-number(b));
+   }
+   if(id==='1bond0-0'&&current().attempts===0)order=[1,0,2];
+   return {id,order,pick:null,graded:false};
+ });
+ return {cards,title,topic,index:0,done:false};
+}
+function session(){
+ let p=current();
+ if(page==='practice'){
+   if(!p.practice[p.topic])p.practice[p.topic]=makeRound(draw(10,p.topic,p.attempts===0),'Practice',p.topic);
+   return p.practice[p.topic];
+ }
+ return p[page];
+}
+const here=r=>r?.cards[r.index];
+const btn=(text,action,cls='action',val='')=>`<button class="${cls}" data-act="${action}" data-value="${val}">${text}</button>`;
+const tool=(name,act,label,cls='',sz=22)=>`<button class="tool ${cls}" title="${label}" aria-label="${label}" data-act="${act}">${icon(name,sz)}</button>`;
+function segment(items,active,act,cls='',label=''){
+ return `<div class="seg ${cls}" role="group" aria-label="${label}">${items.map(([id,text])=>`<button class="${id===active?'active':''}" data-act="${act}" data-value="${id}" aria-pressed="${id===active}">${text}</button>`).join('')}</div>`;
+}
+function track(cur,total){
+ return `<div class="track" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuenow="${Math.min(cur,total)}" aria-valuemax="${total}"><i style="width:${Math.min(100,cur*100/total)}%"></i></div>`;
+}
+function header(){
+ el('nav').innerHTML=['practice','tests','review'].map(t=>`<button class="${t===page?'active':''}" data-act="nav" data-value="${t}" ${t===page?'aria-current="page"':''}>${icon(t)}${capitalize(t)}</button>`).join('');
+ el('status').innerHTML=`<button class="hstat" data-act="stats" title="Daily streak" aria-label="${streak()} day streak. View progress">${icon('fire',25)}${streak()}</button>
+ <button class="hstat" data-act="stats" title="Experience points" aria-label="${xp()} experience points. View progress">${icon('bolt',25)}${fmt(xp())} XP</button>
+ <div class="line"></div>${tool(state.sound?'on':'off','sound',state.sound?'Mute sounds':'Enable sounds','',21)}`;
+}
+function goal(){
+ const done=today()>=state.daily;
+ return scene(done)+`<h2>Daily goal ${tool('edit','edit','Edit daily goal','',16)}</h2><div class="goalvalue"><strong>${fmt(today())}</strong> / ${state.daily}</div>
+ <p>${done?'Goal reached!':'questions'}</p>${track(today(),state.daily)}`;
+}
+function settings(prefix=''){
+ const t=activeTopic(),showTopic=page!=='review';
+ return `<div class="field"><div class="name">CFA level</div>${segment([1,2,3].map(x=>[x,levelNames[x]]),state.level,'level','','CFA level')}</div>
+ ${showTopic?`<div class="field"><label class="name" for="${prefix}topic">Topic</label><div class="pick">${icon('layers',19)}<select id="${prefix}topic" data-topic aria-label="Topic">
+ ${['all',...topicKeys[state.level]].map(k=>`<option value="${k}" ${k===t?'selected':''}>${topics[k]||'All topics'}</option>`).join('')}</select>${icon('down',18)}</div></div>`:''}
+ <div class="field"><div class="name">Explanations <button class="info" aria-label="About explanation modes" data-act="modes">${icon('info',17)}</button></div>
+ ${segment([['Standard','Standard'],['Simple','Simple']],state.mode,'mode','modes','Explanation detail')}</div>`;
+}
+const settingsLabel=()=>page==='practice'?'Practice settings':page==='tests'?'Test settings':'Review settings';
+function side(){
+ el('goal').innerHTML=goal();
+ el('settings').innerHTML=`<h2>${icon('slider',22)}${settingsLabel()}</h2>`+settings();
+ el('quick').innerHTML=`<button data-act="settings" class="context"><b>CFA ${levelNames[state.level]}</b><span class="dot">·</span>${page==='review'?state.mode:topics[activeTopic()]||'All topics'}</button>${btn(icon('slider',18)+'Settings','settings','adjust')}`;
+}
+const score=r=>r.cards.filter(c=>c.graded&&c.pick===0).length;
+const sectionLabel=r=>r.title==='Practice'?'Question':r.title;
+function question(r){
+ let c=here(r),q=byID.get(c.id),saved=current().saved.includes(c.id),good=c.pick===0,graded=c.graded;
+ let feedback='';
+ if(graded){
+  feedback=good?`<div class="feedback ok lined" role="status"><h2>${icon('check',23)}Correct!</h2><div class="bonus">${icon('bolt')}+10 XP</div></div>`:
+   `<div class="feedback" role="status"><div class="lined"><h2>${icon('close',21)}Not quite</h2>${btn(state.mode==='Simple'?'Show standard':'Simplify','flip','flip')}</div>
+    <p><strong>${letters[c.order.indexOf(0)]} is correct.</strong> ${state.mode==='Simple'?q.simple:q.full}</p></div>`;
+ }
+ return `${page==='practice'?'':`<div class="lined subhead"><div class="row">${icon(page)}${page==='tests'?'Practice test':'Review'} · ${levelNames[state.level]}</div>${btn(page==='tests'?'End test':'Back to review','exit','smallbtn')}</div>`}
+  <div class="progress"><label>${sectionLabel(r)} ${r.index+1} <span>of ${r.cards.length}</span></label>${track(r.index+1,r.cards.length)}
+  ${tool('bookmark','bookmark',saved?'Remove bookmark':'Bookmark question',saved?'saved':'',23)}</div>
+  <div class="prompt ${q.q.length>135?'long':''}">
+   <div class="tag">${icon('trend',18)}${topics[q.topic]}</div>
+   <h1 id="question">${q.q}</h1>
+  </div><div class="answers" role="group" aria-labelledby="question">
+  ${c.order.map((val,i)=>{
+    const picked=c.pick===val,kind=graded?(val===0?'right':picked?'wrong':''):picked?'selected':'';
+    return `<button data-act="pick" data-value="${i}" class="answer ${kind}" ${graded?'disabled':''} aria-pressed="${picked}">
+    <span class="key">${letters[i]}</span><span>${q.choices[val]}</span>${kind?`<span class="mark">${icon(kind==='wrong'?'close':'check',21)}</span>`:''}</button>`
+  }).join('')}</div>${feedback}
+  ${btn(graded?(r.index===r.cards.length-1?'See results':'Continue'):'Check answer','advance')}`;
+}
+function hints(r){
+ if(!r||r.done)return '';
+ const done=here(r).graded;
+ return `<div class="hints">${done?'':'<div class="keys"><kbd>A</kbd><kbd>B</kbd><kbd>C</kbd><span>Select answer</span></div>'}<div class="keys"><kbd>Enter</kbd><span>${done?'Continue':'Check answer'}</span></div></div>`;
+}
+function metrics(items){
+ return `<div class="statsGrid">${items.map(([num,key])=>`<div class="statsItem"><b>${num}</b>${key}</div>`).join('')}</div>`;
+}
+function result(r){
+ const total=r.cards.length,correct=score(r),miss=total-correct,main=page==='practice'?'Another round':page==='tests'?'New test':'Back to review';
+ return `<div class="result"><div class="badge">${icon('star',46)}</div><h1>${miss===0?'Perfect score!':page==='tests'?'Test complete!':page==='practice'?'Round complete!':'Review complete!'}</h1>
+ <p class="desc">CFA ${levelNames[state.level]} · ${topics[r.topic]||'Mixed topics'}</p>
+ ${metrics([[`${correct}/${total}`,'Correct'],[Math.round(100*correct/total)+'%','Accuracy'],['+'+10*correct,'XP']])}
+ </div><div class="actions">${btn(main,'again')}${miss?btn('Retry '+miss+' mistake'+(miss===1?'':'s'),'retry','quiet'):''}</div>`;
+}
+function testsPage(){
+ let p=current(),available=pool().length,choices=[10,20,40].filter(n=>n<=available);
+ if(available<40&&!choices.includes(available))choices.push(available);
+ if(!choices.includes(size))size=choices[0];
+ return `<div class="subhead"><div class="tag">${icon('tests',18)} CFA ${levelNames[state.level]}</div></div>
+ <h1>Practice test</h1><p class="desc">Choose a length and get a score at the end. You’ll see feedback after each answer.</p>
+ <div class="testopts"><div class="field"><div class="name">Number of questions</div>
+ ${segment(choices.map(v=>[v,v]),size,'size','','Test length')}</div></div>
+ <div class="testnote"><b>${topics[p.topic]||'All topics'}</b><br>${size} multiple-choice questions · Untimed</div>
+ <p class="mini" style="margin-top:14px">Independent practice questions.${state.level===3?' Level III practice excludes the written section.':''}</p>
+ ${btn('Start test','start')}
+ ${p.history.length?`<h2 class="segmentTitle">Recent tests</h2>${p.history.slice(0,5).map(h=>`<p class="lined desc"><span>${h.date} · ${topics[h.topic]||'All topics'}</span><b>${h.score}/${h.length}</b></p>`).join('')}`:''}`;
+}
+function reviewPage(){
+ const p=current(),items=p[reviewView],wrong=reviewView==='missed';
+ return `<div class="lined subhead"><h1>Review</h1><span class="tag">CFA ${levelNames[state.level]}</span></div>
+ ${segment([['missed',`Mistakes (${p.missed.length})`],['saved',`Saved (${p.saved.length})`]],reviewView,'reviewType','','Review list')}
+ ${items.length?`${btn('Practice '+Math.min(items.length,10)+' question'+(items.length>1?'s':''),'reviewAll')}
+ <div class="reviewlist">${items.slice().reverse().map(id=>{
+ const q=byID.get(id);return btn(`<span class="micro">${topics[q.topic]}</span>${q.q}`,'reviewOne','',id)
+ }).join('')}</div>`:`<div class="empty"><div class="badge">${icon(wrong?'review':'bookmark',38)}</div><h2>${wrong?'No mistakes to review':'No saved questions yet'}</h2>
+ <p class="desc">${wrong?'Any question you miss stays here until you answer it correctly.':'Use the bookmark on a question to save it here.'}</p>${btn('Go to practice','nav','textlink','practice')}</div>`}`;
+}
+function render(reset=false){
+ const r=session();
+ header();side();
+ el('workspace').innerHTML=r?(r.done?result(r):question(r)):page==='tests'?testsPage():reviewPage();
+ el('hints').innerHTML=hints(r);
+ save();
+ if(reset){window.scrollTo({top:0,behavior:'instant'});el('workspace').focus({preventScroll:true})}
+}
+function revealAnswer(){
+ let box=document.querySelector('.feedback'),action=document.querySelector('[data-act="advance"]');
+ if(!box||!action)return;
+ let pos=action.getBoundingClientRect();
+ if(pos.bottom>innerHeight-20)window.scrollBy({top:Math.min(pos.bottom-innerHeight+32,box.getBoundingClientRect().top-16),behavior:'instant'});
+}
+function toggleIn(list,id,include){
+ const i=list.indexOf(id);
+ if(i===-1&&include)list.push(id);
+ if(i>=0&&!include)list.splice(i,1);
+}
+function choose(i){
+ const r=session();if(!r||r.done)return;
+ const c=here(r);if(c.graded)return;
+ c.pick=c.order[i];
+ document.querySelectorAll('.answer').forEach((b,j)=>{
+   const yes=i===j;
+   b.classList.toggle('selected',yes);b.setAttribute('aria-pressed',String(yes));b.querySelector('.mark')?.remove();
+   if(yes)b.insertAdjacentHTML('beforeend',`<span class="mark">${icon('check',21)}</span>`);
+ });
+ play('pick');save();
+}
+function advance(){
+ const r=session();if(!r||r.done)return;
+ const p=current(),c=here(r);
+ if(c.pick===null){
+   const box=document.querySelector('.answers');box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');
+   return notice('Choose A, B or C first.');
+ }
+ if(!c.graded){
+  el('toast').classList.remove('show');
+  c.graded=true;
+  const yes=c.pick===0;
+  p.attempts++;p.correct+=Number(yes);p.seen[c.id]=Date.now();
+  state.days[day()]=today()+1;toggleIn(p.missed,c.id,!yes);
+  play(yes?'right':'wrong');render();revealAnswer();
+  if(today()===state.daily)notice('Daily goal reached!');
+ }else{
+  if(r.index<r.cards.length-1)r.index++;
+  else{
+    r.done=true;play('done');
+    if(page==='tests'){
+       p.history.unshift({score:score(r),length:r.cards.length,topic:r.topic,date:new Date().toLocaleDateString('en',{month:'short',day:'numeric'})});
+       p.history=p.history.slice(0,10);
+    }
+  }
+  render(true);
+ }
+}
+function show(title,body,type=''){
+ dialog.dataset.type=type;
+ dialog.innerHTML=`<div class="dialog-title"><h2 id="dialog-title">${title}</h2><button class="close" aria-label="Close" data-act="close">${icon('close')}</button></div>${body}`;
+ if(!dialog.open)dialog.showModal();
+}
+function mobile(){
+ const html=settings('mobile-');
+ show(settingsLabel(),html+btn('Done','close'),'settings');
+}
+function change(act,val){
+ let wasSettings=dialog.open&&dialog.dataset.type==='settings';
+ if(dialog.open)dialog.close();
+ const p=current();
+ if(act==='level')state.level=Number(val);
+ if(act==='mode')state.mode=val;
+ if(act==='topic'){
+    if(activeTopic()===val)return render();
+    if(page==='tests'&&p.tests&&!p.tests.done&&p.tests.topic!==val){
+     render();return show('Change test topic?',`<p>This ends the open test for this level. Your answered questions still count toward the daily goal.</p>${btn('Change topic','changeTest','action',val)+btn('Keep test','close','quiet')}`);
+    }
+    if(page==='tests')p.tests=null;
+    p.topic=val;
+ }
+ render(act!=='mode');
+ if(wasSettings)mobile();
+ else if(act==='mode')revealAnswer();
+}
+function showStats(){
+ let p=current();
+ show('Your progress',`<div class="goal">${goal()}</div>
+ <div class="lined"><h3>All levels</h3><strong>${fmt(xp())} XP</strong></div>
+ <p>${streak()}-day streak. Answer a question each day to keep it going. Each correct answer earns 10 XP.</p>
+ <h3>CFA ${levelNames[state.level]}</h3>${metrics([[fmt(p.attempts),'Attempts'],[fmt(p.correct),'Correct'],[p.attempts?Math.round(100*p.correct/p.attempts)+'%':'—','Accuracy']])}
+ <p class="mini">Progress is stored in this browser. Questions are original study exercises with numerical variants. Finch is independent of CFA Institute.</p>
+ <p class="mini"><a href="https://www.cfainstitute.org/programs/cfa-program/candidate-resources/level-${['','i','ii','iii'][state.level]}-exam" target="_blank" rel="noopener noreferrer">CFA Institute exam guide</a> · <a href="https://www.cfainstitute.org/standards/professionals/code-ethics-standards" target="_blank" rel="noopener noreferrer">Ethics standards</a></p>
+ <p class="mini"><a href="https://finch-cfa-study.quick-badge-0539.chatgpt.site/finch-cfa-source.zip" download>Download Finch source (ZIP)</a> · MIT license</p>`);
+}
+function saveDaily(){
+ const input=el('target');if(!input.reportValidity())return;
+ state.daily=input.valueAsNumber;dialog.close();render();notice('Daily goal updated');
+}
+function run(act,val){
+ const p=current();
+ switch(act){
+ case 'nav':
+   if(page===val&&page==='review'&&p.review)p.review=null;
+   if(page===val&&page==='tests'&&p.tests?.done)p.tests=null;
+   page=val;
+   if(page==='review')reviewView=p.missed.length||!p.saved.length?'missed':'saved';
+   render(true);return;
+ case 'sound':state.sound=!state.sound;play('on');header();save();notice(state.sound?'Sound on':'Sound off');return;
+ case 'stats':return showStats();
+ case 'settings':return mobile();
+ case 'edit':
+    return show('Daily goal',`<p>How many questions do you want to answer each day?</p><form id="goalform"><label for="target" class="name">Questions per day</label><input id="target" type="number" required min="1" max="500" step="1" value="${state.daily}" inputmode="numeric"><button type="submit" class="action">Save goal</button></form>`);
+ case 'close':dialog.close();revealAnswer();return;
+ case 'modes':{
+   const fromSettings=dialog.dataset.type==='settings'&&dialog.open;
+   return show('Explanations',`<h3>Standard</h3><p>See the reasoning, relevant rule or formula, and calculation after a mistake.</p><h3>Simple</h3><p>Get the same answer in a few plain words, with an easy way to remember it.</p><p>Switch at any time, even after you check an answer.</p>${btn('Got it',fromSettings?'settings':'close')}`);
+ }
+ case 'level':case 'mode':return change(act,val);
+ case 'changeTest':dialog.close();p.tests=null;p.topic=val;break;
+ case 'flip':return change('mode',state.mode==='Simple'?'Standard':'Simple');
+ case 'bookmark':{
+   const id=here(session()).id,add=!p.saved.includes(id);
+   toggleIn(p.saved,id,add);save();
+   document.querySelector('[data-act="bookmark"]').outerHTML=tool('bookmark','bookmark',add?'Remove bookmark':'Bookmark question',add?'saved':'',23);
+   return notice(add?'Saved to Review':'Bookmark removed');
+ }
+ case 'pick':return choose(Number(val));
+ case 'advance':return advance();
+ case 'size':size=Number(val);return render();
+ case 'start':p.tests=makeRound(draw(size,p.topic,false),'Question',p.topic);break;
+ case 'exit':
+   if(page==='tests')return show('End this test?',`<p>Your answers count toward your goal. Only completed tests get a final score.</p>${btn('Resume test','close')}${btn('End test','stop','quiet')}`);
+   p.review=null;break;
+ case 'stop':dialog.close();p.tests=null;break;
+ case 'again':
+   if(page==='practice')delete p.practice[p.topic];else p[page]=null;
+   break;
+ case 'reviewType':reviewView=val;return render();
+ case 'reviewOne':case 'reviewAll':
+   p.review=makeRound(act==='reviewOne'?[val]:shuffle(p[reviewView]).slice(0,10),'Question','all');break;
+ case 'retry':{
+   const r=session(),ids=r.cards.filter(c=>c.pick!==0).map(c=>c.id);
+   page='review';reviewView='missed';p.review=makeRound(ids,'Question',r.topic);break;
+ }
+ default:return;
+ }
+ render(true);
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('button[data-act]');
+ if(!button||button.disabled)return;
+ run(button.dataset.act,button.dataset.value);
+});
+dialog.addEventListener('click',e=>{
+ if(e.target!==dialog)return;
+ const b=dialog.getBoundingClientRect();
+ if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close();
+});
+document.addEventListener('submit',e=>{if(e.target.id==='goalform'){e.preventDefault();saveDaily()}});
+document.addEventListener('change',e=>{if(e.target.matches('[data-topic]'))change('topic',e.target.value)});
+document.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||dialog.open||e.target.matches('select,input,textarea'))return;
+ const c=session();if(!c||c.done)return;
+ const letter=letters.indexOf(e.key.toUpperCase());
+ if(letter>=0&&e.key.length===1){e.preventDefault();el('workspace').focus({preventScroll:true});choose(letter);return}
+ if(e.key==='Enter'){
+   const target=document.activeElement?.dataset.act;
+   if(target&&target!=='advance'&&target!=='pick')return;
+   if(target==='pick'&&here(c).pick!==here(c).order[Number(document.activeElement.dataset.value)])return;
+   e.preventDefault();advance();
+ }
+});
+let lastDay=day();
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&day()!==lastDay){lastDay=day();header();el('goal').innerHTML=goal()}
+});
+el('brand').innerHTML=logo+'Finch';
+document.querySelector('[rel=icon]').href='data:image/svg+xml,'+encodeURIComponent(logo.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));
+render();

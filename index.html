@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f8fc">
+  <title>Finch • CFA Practice</title>
+  <meta name="description" content="Build CFA knowledge with quick practice rounds, multiple-choice tests and two ways to learn from mistakes.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="bar">
+ <div class="brand" id="brand"></div>
+ <nav id="nav" aria-label="Study modes"></nav>
+ <div class="status" id="status"></div>
+</div></header>
+<main>
+  <div class="quick" id="quick"></div>
+  <div class="maincol">
+   <section class="panel primary" id="workspace" aria-label="Study session" tabindex="-1"></section>
+   <div id="hints"></div>
+  </div>
+  <aside>
+    <section class="goal" id="goal" aria-label="Daily goal"></section>
+    <section class="panel settings" id="settings" aria-label="Practice settings"></section>
+  </aside>
+</main>
+<dialog id="modal" aria-labelledby="dialog-title"></dialog>
+<div role="status" id="toast"></div>
+<script src="art.js"></script>
+<script src="bank.js"></script>
+<script src="drills.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
