@@ -4,13 +4,37 @@ const dialog=el('modal'),letters='ABC',saveKey='finch-cfa-v1';
 const capitalize=s=>s[0].toUpperCase()+s.slice(1);
 const fmt=n=>n.toLocaleString('en-US');
 const day=(ago=0)=>{let d=new Date();d.setDate(d.getDate()-ago);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
-const profile=()=>({topic:'all',practice:{},tests:null,review:null,missed:[],saved:[],seen:{},attempts:0,correct:0,history:[]});
+const rounds=()=>({topic:'all',practice:{},tests:null,review:null,history:[]});
+const profile=()=>({...rounds(),missed:[],saved:[],seen:{},attempts:0,correct:0});
 const defaults=()=>({level:1,mode:'Standard',daily:20,days:{},sound:true,tab:'practice',levels:[null,profile(),profile(),profile()]});
 let state=defaults(),persistent=true;
 try{const prior=JSON.parse(localStorage.getItem(saveKey));if(prior?.levels)state=prior}catch{}
 let page=state.tab,reviewView='missed',size=20,noticeTimer,audioCtx;
 const current=()=>state.levels[state.level];
-const activeTopic=()=>page==='tests'&&current().tests?current().tests.topic:current().topic;
+const pathways={
+ pm:['trend','Bond strategies, credit risk and active equity'],
+ private:['layers','Buyouts, private funds and infrastructure'],
+ wealth:['star','Retirement, taxes and household goals']
+};
+const pathKeys=Object.keys(pathways);
+const pathway=()=>state.level===3?current().pathway:'';
+const needsPathway=()=>state.level===3&&!pathway();
+const focused=()=>pathKeys.includes(pathway());
+// Keep existing Level III rounds under All pathways. XP, mistakes and saves stay level-wide.
+const study=()=>focused()?current().paths[pathway()]:current();
+const activeTopic=()=>page==='tests'&&study().tests?study().tests.topic:study().topic;
+const pathwayLabel=()=>topics[pathway()]||'All pathways';
+function topicLabel(t){
+ if(t==='core')return 'Core only';
+ if(t==='all')return focused()?'Core + '+pathwayLabel():'All topics';
+ return topics[t];
+}
+const allowed=t=>!needsPathway()&&(!focused()||!pathKeys.includes(t)||t===pathway());
+const reviewIds=kind=>current()[kind].filter(id=>{
+ const q=byID.get(id);
+ return q?.level===state.level&&allowed(q.topic);
+});
+const defaultReview=()=>reviewIds('missed').length||!reviewIds('saved').length?'missed':'saved';
 const today=()=>state.days[day()]||0;
 const xp=()=>state.levels.slice(1).reduce((sum,p)=>sum+p.correct*10,0);
 function streak(){let i=today()?0:1,days=0;while(state.days[day(i++)])days++;return days}
@@ -48,8 +72,16 @@ function countBy(items,fn){
  for(const i of items){const k=fn(i);map.set(k,(map.get(k)||0)+1)}
  return map;
 }
-const pool=(topic=current().topic)=>bank.filter(q=>q.level===state.level&&(topic==='all'||q.topic===topic));
+const pool=(topic=study().topic)=>bank.filter(q=>q.level===state.level&&allowed(q.topic)&&
+ (topic==='all'||q.topic===topic||(topic==='core'&&state.level===3&&!pathKeys.includes(q.topic))));
+const pathwayCount=n=>Math.round(n*.3);
 function draw(n,topic,first){
+ if(focused()&&topic==='all'){
+   const count=pathwayCount(n);
+   const specialty=draw(count,pathway(),false),core=draw(n-count,'core',false);
+   if(first&&specialty.length)return [specialty[0],...shuffle([...core,...specialty.slice(1)])];
+   return shuffle([...core,...specialty]);
+ }
  const p=current(), available=pool(topic),ids=[];
  const families=new Map();
  for(const q of available){
@@ -98,9 +130,10 @@ function makeRound(ids,title,topic){
  return {cards,title,topic,index:0,done:false};
 }
 function session(){
- let p=current();
+ if(needsPathway())return null;
+ let p=study();
  if(page==='practice'){
-   if(!p.practice[p.topic])p.practice[p.topic]=makeRound(draw(10,p.topic,p.attempts===0),'Practice',p.topic);
+   if(!p.practice[p.topic])p.practice[p.topic]=makeRound(draw(10,p.topic,current().attempts===0),'Practice',p.topic);
    return p.practice[p.topic];
  }
  return p[page];
@@ -125,11 +158,25 @@ function goal(){
  return scene(done)+`<h2>Daily goal ${tool('edit','edit','Edit daily goal','',16)}</h2><div class="goalvalue"><strong>${fmt(today())}</strong> / ${state.daily}</div>
  <p>${done?'Goal reached!':'questions'}</p>${track(today(),state.daily)}`;
 }
+function pathwayPicker(){
+ return `<div class="subhead"><div class="tag">${icon('practice',18)} CFA Level III</div></div>
+ <h1>Choose your pathway</h1>
+ <p class="desc">Each mixed practice round includes 7 core questions and 3 from your pathway. Switch anytime in Settings.</p>
+ <div class="answers paths" role="group" aria-label="Choose your pathway">
+ ${pathKeys.map(k=>btn(`<span class="path-icon">${icon(pathways[k][0],25)}</span>
+ <span><strong>${topics[k]}</strong><small>${pathways[k][1]}</small></span>${icon('down',19)}`,'pathway','answer',k)).join('')}
+ </div><div class="center explore">${btn('Explore all pathways','pathway','textlink','all')}</div>`;
+}
 function settings(prefix=''){
- const t=activeTopic(),showTopic=page!=='review';
+ const t=activeTopic(),showTopic=page!=='review'&&!needsPathway();
+ const choices=['all',...(focused()?['core']:[]),...topicKeys[state.level].filter(allowed)];
+ const optionLabel=k=>focused()&&k==='all'?'Core + pathway':focused()&&k===pathway()?'Pathway only':topicLabel(k);
  return `<div class="field"><div class="name">CFA level</div>${segment([1,2,3].map(x=>[x,levelNames[x]]),state.level,'level','','CFA level')}</div>
+ ${state.level===3?`<div class="field"><label class="name" for="${prefix}pathway">Pathway</label><div class="pick">${icon(pathways[pathway()]?.[0]||'trend',19)}<select id="${prefix}pathway" data-pathway>
+ ${needsPathway()?'<option value="" disabled selected>Choose a pathway</option>':''}
+ ${[...pathKeys,'all'].map(k=>`<option value="${k}" ${k===pathway()?'selected':''}>${topics[k]||'All pathways'}</option>`).join('')}</select>${icon('down',18)}</div></div>`:''}
  ${showTopic?`<div class="field"><label class="name" for="${prefix}topic">Topic</label><div class="pick">${icon('layers',19)}<select id="${prefix}topic" data-topic aria-label="Topic">
- ${['all',...topicKeys[state.level]].map(k=>`<option value="${k}" ${k===t?'selected':''}>${topics[k]||'All topics'}</option>`).join('')}</select>${icon('down',18)}</div></div>`:''}
+ ${choices.map(k=>`<option value="${k}" ${k===t?'selected':''}>${optionLabel(k)}</option>`).join('')}</select>${icon('down',18)}</div></div>`:''}
  <div class="field"><div class="name">Explanations <button class="info" aria-label="About explanation modes" data-act="modes">${icon('info',17)}</button></div>
  ${segment([['Standard','Standard'],['Simple','Simple']],state.mode,'mode','modes','Explanation detail')}</div>`;
 }
@@ -137,7 +184,8 @@ const settingsLabel=()=>page==='practice'?'Practice settings':page==='tests'?'Te
 function side(){
  el('goal').innerHTML=goal();
  el('settings').innerHTML=`<h2>${icon('slider',22)}${settingsLabel()}</h2>`+settings();
- el('quick').innerHTML=`<button data-act="settings" class="context"><b>CFA ${levelNames[state.level]}</b><span class="dot">·</span>${page==='review'?state.mode:topics[activeTopic()]||'All topics'}</button>${btn(icon('slider',18)+'Settings','settings','adjust')}`;
+ const summary=needsPathway()?'Choose pathway':state.level===3&&(page==='review'||activeTopic()==='all')?pathwayLabel():page==='review'?state.mode:topicLabel(activeTopic());
+ el('quick').innerHTML=`<button data-act="settings" class="context${state.level===3?' level3':''}"><b>CFA ${levelNames[state.level]}</b><span class="dot">·</span>${summary}</button>${btn(icon('slider',18)+'Settings','settings','adjust')}`;
 }
 const score=r=>r.cards.filter(c=>c.graded&&c.pick===0).length;
 const sectionLabel=r=>r.title==='Practice'?'Question':r.title;
@@ -174,27 +222,27 @@ function metrics(items){
 function result(r){
  const total=r.cards.length,correct=score(r),miss=total-correct,main=page==='practice'?'Another round':page==='tests'?'New test':'Back to review';
  return `<div class="result"><div class="badge">${icon('star',46)}</div><h1>${miss===0?'Perfect score!':page==='tests'?'Test complete!':page==='practice'?'Round complete!':'Review complete!'}</h1>
- <p class="desc">CFA ${levelNames[state.level]} · ${topics[r.topic]||'Mixed topics'}</p>
+ <p class="desc">CFA ${levelNames[state.level]} · ${page==='review'?'Review':topicLabel(r.topic)}</p>
  ${metrics([[`${correct}/${total}`,'Correct'],[Math.round(100*correct/total)+'%','Accuracy'],['+'+10*correct,'XP']])}
  </div><div class="actions">${btn(main,'again')}${miss?btn('Retry '+miss+' mistake'+(miss===1?'':'s'),'retry','quiet'):''}</div>`;
 }
 function testsPage(){
- let p=current(),available=pool().length,choices=[10,20,40].filter(n=>n<=available);
+ let p=study(),available=pool().length,choices=[10,20,40].filter(n=>n<=available);
  if(available<40&&!choices.includes(available))choices.push(available);
  if(!choices.includes(size))size=choices[0];
  return `<div class="subhead"><div class="tag">${icon('tests',18)} CFA ${levelNames[state.level]}</div></div>
  <h1>Practice test</h1><p class="desc">Choose a length and get a score at the end. You’ll see feedback after each answer.</p>
  <div class="testopts"><div class="field"><div class="name">Number of questions</div>
  ${segment(choices.map(v=>[v,v]),size,'size','','Test length')}</div></div>
- <div class="testnote"><b>${topics[p.topic]||'All topics'}</b><br>${size} multiple-choice questions · Untimed</div>
+ <div class="testnote"><b>${topicLabel(p.topic)}</b><br>${focused()&&p.topic==='all'?`${size-pathwayCount(size)} core · ${pathwayCount(size)} pathway`:size+' multiple-choice questions'} · Untimed</div>
  <p class="mini" style="margin-top:14px">Independent practice questions.${state.level===3?' Level III practice excludes the written section.':''}</p>
  ${btn('Start test','start')}
- ${p.history.length?`<h2 class="segmentTitle">Recent tests</h2>${p.history.slice(0,5).map(h=>`<p class="lined desc"><span>${h.date} · ${topics[h.topic]||'All topics'}</span><b>${h.score}/${h.length}</b></p>`).join('')}`:''}`;
+ ${p.history.length?`<h2 class="segmentTitle">Recent tests</h2>${p.history.slice(0,5).map(h=>`<p class="lined desc"><span>${h.date} · ${topicLabel(h.topic)}</span><b>${h.score}/${h.length}</b></p>`).join('')}`:''}`;
 }
 function reviewPage(){
- const p=current(),items=p[reviewView],wrong=reviewView==='missed';
+ const items=reviewIds(reviewView),wrong=reviewView==='missed';
  return `<div class="lined subhead"><h1>Review</h1><span class="tag">CFA ${levelNames[state.level]}</span></div>
- ${segment([['missed',`Mistakes (${p.missed.length})`],['saved',`Saved (${p.saved.length})`]],reviewView,'reviewType','','Review list')}
+ ${segment([['missed',`Mistakes (${reviewIds('missed').length})`],['saved',`Saved (${reviewIds('saved').length})`]],reviewView,'reviewType','','Review list')}
  ${items.length?`${btn('Practice '+Math.min(items.length,10)+' question'+(items.length>1?'s':''),'reviewAll')}
  <div class="reviewlist">${items.slice().reverse().map(id=>{
  const q=byID.get(id);return btn(`<span class="micro">${topics[q.topic]}</span>${q.q}`,'reviewOne','',id)
@@ -204,7 +252,7 @@ function reviewPage(){
 function render(reset=false){
  const r=session();
  header();side();
- el('workspace').innerHTML=r?(r.done?result(r):question(r)):page==='tests'?testsPage():reviewPage();
+ el('workspace').innerHTML=needsPathway()?pathwayPicker():r?(r.done?result(r):question(r)):page==='tests'?testsPage():reviewPage();
  el('hints').innerHTML=hints(r);
  save();
  if(reset){window.scrollTo({top:0,behavior:'instant'});el('workspace').focus({preventScroll:true})}
@@ -251,8 +299,8 @@ function advance(){
   else{
     r.done=true;play('done');
     if(page==='tests'){
-       p.history.unshift({score:score(r),length:r.cards.length,topic:r.topic,date:new Date().toLocaleDateString('en',{month:'short',day:'numeric'})});
-       p.history=p.history.slice(0,10);
+       study().history.unshift({score:score(r),length:r.cards.length,topic:r.topic,date:new Date().toLocaleDateString('en',{month:'short',day:'numeric'})});
+       study().history=study().history.slice(0,10);
     }
   }
   render(true);
@@ -270,10 +318,21 @@ function mobile(){
 function change(act,val){
  let wasSettings=dialog.open&&dialog.dataset.type==='settings';
  if(dialog.open)dialog.close();
- const p=current();
  if(act==='level')state.level=Number(val);
+ if(act==='pathway'){
+    if(state.level!==3||![...pathKeys,'all'].includes(val))return;
+    const level=current();
+    level.pathway=val;
+    if(focused()){
+      level.paths??={};
+      level.paths[val]??=rounds();
+    }
+ }
+ if(page==='review'&&(act==='level'||act==='pathway'))reviewView=defaultReview();
  if(act==='mode')state.mode=val;
  if(act==='topic'){
+    const p=study();
+    if(!pool(val).length)return;
     if(activeTopic()===val)return render();
     if(page==='tests'&&p.tests&&!p.tests.done&&p.tests.topic!==val){
      render();return show('Change test topic?',`<p>This ends the open test for this level. Your answered questions still count toward the daily goal.</p>${btn('Change topic','changeTest','action',val)+btn('Keep test','close','quiet')}`);
@@ -282,7 +341,7 @@ function change(act,val){
     p.topic=val;
  }
  render(act!=='mode');
- if(wasSettings)mobile();
+ if(wasSettings&&!needsPathway())mobile();
  else if(act==='mode')revealAnswer();
 }
 function showStats(){
@@ -300,13 +359,13 @@ function saveDaily(){
  state.daily=input.valueAsNumber;dialog.close();render();notice('Daily goal updated');
 }
 function run(act,val){
- const p=current();
+ const p=study();
  switch(act){
  case 'nav':
    if(page===val&&page==='review'&&p.review)p.review=null;
    if(page===val&&page==='tests'&&p.tests?.done)p.tests=null;
    page=val;
-   if(page==='review')reviewView=p.missed.length||!p.saved.length?'missed':'saved';
+   if(page==='review')reviewView=defaultReview();
    render(true);return;
  case 'sound':state.sound=!state.sound;play('on');header();save();notice(state.sound?'Sound on':'Sound off');return;
  case 'stats':return showStats();
@@ -318,19 +377,19 @@ function run(act,val){
    const fromSettings=dialog.dataset.type==='settings'&&dialog.open;
    return show('Explanations',`<h3>Standard</h3><p>See the reasoning, relevant rule or formula, and calculation after a mistake.</p><h3>Simple</h3><p>Get the same answer in a few plain words, with an easy way to remember it.</p><p>Switch at any time, even after you check an answer.</p>${btn('Got it',fromSettings?'settings':'close')}`);
  }
- case 'level':case 'mode':return change(act,val);
+ case 'level':case 'pathway':case 'mode':return change(act,val);
  case 'changeTest':dialog.close();p.tests=null;p.topic=val;break;
  case 'flip':return change('mode',state.mode==='Simple'?'Standard':'Simple');
  case 'bookmark':{
-   const id=here(session()).id,add=!p.saved.includes(id);
-   toggleIn(p.saved,id,add);save();
+   const id=here(session()).id,add=!current().saved.includes(id);
+   toggleIn(current().saved,id,add);save();
    document.querySelector('[data-act="bookmark"]').outerHTML=tool('bookmark','bookmark',add?'Remove bookmark':'Bookmark question',add?'saved':'',23);
    return notice(add?'Saved to Review':'Bookmark removed');
  }
  case 'pick':return choose(Number(val));
  case 'advance':return advance();
  case 'size':size=Number(val);return render();
- case 'start':p.tests=makeRound(draw(size,p.topic,false),'Question',p.topic);break;
+ case 'start':if(needsPathway())return;p.tests=makeRound(draw(size,p.topic,false),'Question',p.topic);break;
  case 'exit':
    if(page==='tests')return show('End this test?',`<p>Your answers count toward your goal. Only completed tests get a final score.</p>${btn('Resume test','close')}${btn('End test','stop','quiet')}`);
    p.review=null;break;
@@ -339,8 +398,11 @@ function run(act,val){
    if(page==='practice')delete p.practice[p.topic];else p[page]=null;
    break;
  case 'reviewType':reviewView=val;return render();
- case 'reviewOne':case 'reviewAll':
-   p.review=makeRound(act==='reviewOne'?[val]:shuffle(p[reviewView]).slice(0,10),'Question','all');break;
+ case 'reviewOne':case 'reviewAll':{
+   const items=reviewIds(reviewView);
+   if(!items.length||(act==='reviewOne'&&!items.includes(val)))return;
+   p.review=makeRound(act==='reviewOne'?[val]:shuffle(items).slice(0,10),'Question','all');break;
+ }
  case 'retry':{
    const r=session(),ids=r.cards.filter(c=>c.pick!==0).map(c=>c.id);
    page='review';reviewView='missed';p.review=makeRound(ids,'Question',r.topic);break;
@@ -360,7 +422,10 @@ dialog.addEventListener('click',e=>{
  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close();
 });
 document.addEventListener('submit',e=>{if(e.target.id==='goalform'){e.preventDefault();saveDaily()}});
-document.addEventListener('change',e=>{if(e.target.matches('[data-topic]'))change('topic',e.target.value)});
+document.addEventListener('change',e=>{
+ if(e.target.matches('[data-topic]'))change('topic',e.target.value);
+ if(e.target.matches('[data-pathway]'))change('pathway',e.target.value);
+});
 document.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||dialog.open||e.target.matches('select,input,textarea'))return;
  const c=session();if(!c||c.done)return;

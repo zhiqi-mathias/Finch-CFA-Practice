@@ -150,6 +150,18 @@ dialog .goal{margin-bottom:20px}
 .testopts .name{font-size:1rem}
 .textlink{color:var(--blue);font-weight:850;font-size:.95rem;padding:6px 0}
 .testnote{margin-top:26px;padding:18px 20px;border-radius:14px;background:#f2f6ff;font-size:1rem;line-height:1.5;color:#405787}
+.paths{margin-top:25px}
+.paths .answer{min-height:88px}
+.paths strong{display:block;font-weight:900}
+.paths small{display:block;margin-top:3px;color:var(--muted);font-size:.95rem;font-weight:650;letter-spacing:0}
+.paths .answer>svg{margin-left:auto;transform:rotate(-90deg);color:#8395b9}
+.path-icon{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:14px;color:var(--blue);background:var(--soft)}
+.paths [data-value=private] .path-icon{background:#f2edff;color:#7b55cf}
+.paths [data-value=wealth] .path-icon{background:#dcf8ef;color:#10845c}
+.explore{margin:20px 0 -8px}
+.settings:has([data-pathway]) .field+.field,dialog:has([data-pathway]) .field+.field{margin-top:14px}
+.settings:has([data-pathway]) h2{margin-bottom:17px}
+.settings:has([data-pathway]) .name{margin-bottom:6px}
 @media (max-width:1050px){
  main{grid-template-columns:minmax(0,1fr) 295px;gap:20px;width:94%}
  .bar{width:94%}
@@ -209,6 +221,15 @@ dialog .goal{margin-bottom:20px}
  .tag{border-radius:10px;padding:6px 10px}
  .answer{min-height:60px;padding:12px;gap:12px;font-size:1.03rem;border-radius:13px}
  .answers{gap:12px}
+ .paths{margin-top:19px}
+ .paths small{font-size:.85rem}
+ .paths .answer{gap:10px}
+ .path-icon{width:36px;height:38px;border-radius:11px}
+ .path-icon svg{width:21px}
+ .explore{margin-top:15px}
+ .quick:has(.level3) .context{white-space:normal}
+ .quick:has(.level3) .dot{display:none}
+ .quick:has(.level3) b{display:block}
  .key{width:31px;height:31px;border-radius:9px;font-size:.92rem}
  .answer .mark{width:19px}
  .action,.quiet{font-size:1.06rem;min-height:50px;border-radius:13px}

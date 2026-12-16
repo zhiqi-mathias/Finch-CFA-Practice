@@ -8,7 +8,15 @@ Finch is a free, open-source study app for CFA Levels I, II and III. Pick a leve
 - **Tests** offers untimed sets of up to 40 questions, with a score and a chance to retry mistakes.
 - **Review** collects missed questions and bookmarks. Answer a missed question correctly to clear it from the list.
 
-On a keyboard, press **A**, **B** or **C** to select an answer. Press **Enter** to check it, then **Enter** again to continue. On a phone, use **Settings** to change levels, topics or explanations.
+On a keyboard, press **A**, **B** or **C** to select an answer. Press **Enter** to check it, then **Enter** again to continue. On a phone, use **Settings** to change levels, pathways, topics or explanations.
+
+## Level III pathways
+
+Select **Level III**, then choose **Portfolio Management**, **Private Markets** or **Private Wealth**. Each choice gives you 564 shared core exercises and 101 exercises for that pathway, including numerical variants.
+
+Mixed rounds include 7 core questions and 3 from your pathway. Mixed tests use the same proportions. For focused practice, choose **Core only**, **Pathway only** or a specific core topic under **Topic**.
+
+Change **Pathway** anytime to switch tracks. Finch remembers each pathway’s unfinished rounds, tests and test history in this browser. Review shows core questions and questions from the selected pathway. Choose **All pathways** to access all 867 Level III exercises and resume rounds started before pathway selection was introduced.
 
 ## Run locally
 

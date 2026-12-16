@@ -30,7 +30,8 @@ function start(storage = new Map()) {
   for (const script of scripts) script.runInContext(context);
   return vm.runInContext(`({
     bank, topicKeys, state, session, current, pool, draw, here, choose, advance, run,
-    score, xp, today, byID, view: () => el('workspace').innerHTML
+    score, xp, today, byID, study, change, settings, pathway, reviewIds,
+    view: () => el('workspace').innerHTML
   })`, context);
 }
 
@@ -58,6 +59,7 @@ test('practice rounds and tests respect topic, level and available questions', (
   const app = start();
   for (const level of [1, 2, 3]) {
     app.state.level = level;
+    if (level === 3) app.run('pathway', 'all');
     for (const topic of ['all', ...app.topicKeys[level]]) {
       app.current().topic = topic;
       assert.equal(app.session().cards.length, 10);
@@ -104,6 +106,7 @@ test('feedback survives a reload and a successful retry removes the mistake', ()
 test('a completed test records its score and only retries incorrect answers', () => {
   const app = start();
   app.run('level', '3');
+  app.run('pathway', 'pm');
   app.run('nav', 'tests');
   app.run('size', '10');
   app.run('start');
@@ -113,8 +116,116 @@ test('a completed test records its score and only retries incorrect answers', ()
   }
   assert.ok(app.session().done);
   assert.equal(app.score(app.session()), 6);
-  assert.equal(app.current().history[0].score, 6);
+  assert.equal(app.study().history[0].score, 6);
   app.run('retry');
   assert.equal(app.session().cards.length, 4);
   assert.ok(app.session().cards.every(c => app.current().missed.includes(c.id)));
+});
+
+const paths = ['pm', 'private', 'wealth'];
+test('only Level III asks for a pathway, before practice, tests or review', () => {
+  for (const tab of ['practice', 'tests', 'review']) {
+    const app = start();
+    app.run('nav', tab);
+    for (const level of [1, 2]) {
+      app.run('level', level);
+      assert.doesNotMatch(app.settings(), /data-pathway/);
+    }
+    app.run('level', 3);
+    assert.equal(app.session(), null);
+    assert.equal(app.pool().length, 0);
+    assert.match(app.view(), /Choose your pathway/);
+    assert.match(app.settings('mobile-'), /id="mobile-pathway"/);
+    for (const key of paths) assert.ok(app.view().includes(`data-value="${key}"`));
+  }
+});
+
+test('Level III sets use the selected specialty and core in the displayed proportions', () => {
+  for (const path of paths) {
+    const app = start();
+    app.run('level', 3);
+    app.run('pathway', path);
+    const check = (count, expected) => {
+      const ids = app.session().cards.map(card => card.id);
+      assert.equal(ids.length, count);
+      assert.equal(new Set(ids).size, count);
+      const special = ids.map(id => app.byID.get(id).topic).filter(t => paths.includes(t));
+      assert.equal(special.length, expected);
+      assert.ok(special.every(t => t === path));
+    };
+    assert.equal(app.pool().length, app.pool('core').length + app.pool(path).length);
+    for (const other of paths.filter(t => t !== path)) {
+      assert.equal(app.pool(other).length, 0);
+      assert.ok(!app.settings().split('data-topic')[1].includes(`value="${other}"`));
+    }
+    check(10, 3);
+    app.change('topic', 'core');
+    check(10, 0);
+    app.change('topic', path);
+    check(10, 10);
+    app.change('topic', 'all');
+    app.run('nav', 'tests');
+    for (const size of [10, 20, 40]) {
+      app.run('size', size);
+      assert.ok(app.view().includes(`${size * 0.7} core · ${size * 0.3} pathway`));
+      app.run('start');
+      check(size, size * 0.3);
+      app.run('again');
+    }
+  }
+});
+
+test('switching and reloading preserves in-progress work and filters review by pathway', () => {
+  const storage = new Map();
+  let app = start(storage);
+  app.run('level', 3);
+  app.run('pathway', 'private');
+  app.change('topic', 'private');
+  const missed = answer(app, false);
+  const core = app.pool('core')[0];
+  app.current().saved.push(core.id, missed.id);
+  app.run('nav', 'tests');
+  app.run('start');
+  const answered = answer(app, true);
+  app.run('pathway', 'wealth');
+  assert.equal(app.session(), null);
+  assert.equal(app.study().topic, 'all');
+  app.run('nav', 'review');
+  assert.equal(app.reviewIds('missed').length, 0);
+  assert.deepEqual([...app.reviewIds('saved')], [core.id]);
+  app.run('reviewAll');
+  assert.equal(app.here(app.session()).id, core.id);
+  app.run('nav', 'tests');
+  app.run('pathway', 'private');
+  app = start(storage);
+  assert.equal(app.pathway(), 'private');
+  assert.equal(app.here(app.session()).id, answered.id);
+  assert.equal(app.here(app.session()).graded, true);
+  assert.equal(app.xp(), 10);
+  assert.equal(app.today(), 2);
+  app.run('nav', 'practice');
+  assert.equal(app.here(app.session()).id, missed.id);
+  assert.ok(app.reviewIds('missed').includes(missed.id));
+  assert.equal(app.reviewIds('saved').length, 2);
+});
+
+test('pre-pathway Level III progress remains accessible through All pathways', () => {
+  const storage = new Map();
+  const app = start(storage);
+  app.run('level', 3);
+  app.run('pathway', 'all');
+  const original = answer(app, true);
+  const saved = JSON.parse(storage.get('finch-cfa-v1'));
+  delete saved.levels[3].pathway;
+  storage.set('finch-cfa-v1', JSON.stringify(saved));
+  const upgraded = start(storage);
+  assert.match(upgraded.view(), /Choose your pathway/);
+  upgraded.run('pathway', 'wealth');
+  upgraded.run('level', 1);
+  upgraded.run('level', 3);
+  assert.equal(upgraded.pathway(), 'wealth');
+  upgraded.run('pathway', 'all');
+  assert.equal(upgraded.here(upgraded.session()).id, original.id);
+  assert.equal(upgraded.here(upgraded.session()).graded, true);
+  assert.equal(upgraded.xp(), 10);
 });
