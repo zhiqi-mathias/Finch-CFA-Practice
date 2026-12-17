@@ -16,12 +16,13 @@ function start(storage = new Map(), revision = '') {
   const elements = new Map(), listeners = {};
   const stub = () => ({
     dataset: {}, showModal() { this.open = true; }, close() { this.open = false; },
-    addEventListener() {}, focus() {}, classList: { add() {}, remove() {} },
+    addEventListener() {}, setAttribute() {}, focus() {}, classList: { add() {}, remove() {} },
     getBoundingClientRect: () => ({ bottom: 100 })
   });
   const context = vm.createContext({
     Math: math,
     document: {
+      documentElement: stub(),
       addEventListener(name,fn) { listeners[name]=fn; }, querySelector: sel => sel.startsWith('meta[') ? { content: revision } : stub(), querySelectorAll: () => [],
       getElementById(id) {
         if (!elements.has(id)) elements.set(id, stub());
@@ -32,7 +33,7 @@ function start(storage = new Map(), revision = '') {
     selectCorrect: index => listeners.change({target:{
       matches: selector => selector==='[data-correct-index]', value:String(index)
     }}),
-    window: { scrollTo() {} }, innerHeight: 900,
+    window: { scrollTo() {}, addEventListener() {} }, innerHeight: 900,
     localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
     setTimeout() {}, clearTimeout() {}
   });
@@ -100,6 +101,28 @@ function answer(app, correct) {
   app.advance();
   return app.byID.get(card.id);
 }
+
+test('appearance defaults to System, survives a restart and preserves selected answers', () => {
+  const storage = new Map();
+  const app = start(storage);
+  assert.equal(app.state.theme, 'system');
+  app.choose(1);
+  const card = app.here(app.session());
+  app.run('toggleTheme');
+  assert.equal(app.state.theme, 'dark');
+  assert.equal(app.here(app.session()), card);
+  app.run('theme', 'invalid');
+  const reopened = start(storage);
+  assert.equal(reopened.state.theme, 'dark');
+  assert.equal(reopened.here(reopened.session()).pick, card.pick);
+  assert.equal(reopened.today(), 0);
+  for (const theme of [undefined, 'invalid', null]) {
+    const old = JSON.parse(storage.get('finch-cfa-v1'));
+    old.theme = theme;
+    storage.set('finch-cfa-v1', JSON.stringify(old));
+    assert.equal(start(storage).state.theme, 'system');
+  }
+});
 
 test('feedback survives a reload and a successful retry removes the mistake', () => {
   const storage = new Map();

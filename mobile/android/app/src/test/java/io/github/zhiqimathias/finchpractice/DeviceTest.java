@@ -2,6 +2,7 @@ package io.github.zhiqimathias.finchpractice;
 
 import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
+import android.graphics.drawable.ColorDrawable;
 import android.view.ViewGroup;
 import android.webkit.WebView;
 import android.webkit.WebSettings;
@@ -16,6 +17,26 @@ import java.nio.file.Files;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36)
 public class DeviceTest {
+    @Test @Config(qualifiers = "night")
+    public void matchesSystemAndRestoresTheExplicitAppearanceBeforeRendering() {
+        var controller = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity activity = controller.get();
+        var device = activity.new Device();
+        assertTrue(device.systemDark());
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        var root = content.getChildAt(0);
+        assertEquals(0xff172337, ((ColorDrawable) root.getBackground()).getColor());
+        device.appearance("light");
+        assertEquals(0xffffffff, ((ColorDrawable) root.getBackground()).getColor());
+        device.appearance("system");
+        assertEquals(0xff172337, ((ColorDrawable) root.getBackground()).getColor());
+        assertTrue(device.save("{\"levels\":{},\"theme\":\"light\"}"));
+        controller.recreate();
+        ViewGroup reopened = controller.get().findViewById(android.R.id.content);
+        assertEquals(0xffffffff, ((ColorDrawable) reopened.getChildAt(0).getBackground()).getColor());
+        controller.pause().stop().destroy();
+    }
+
     @Test public void recoversInterruptedLegacyAtomicWrite() throws Exception {
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).get();
         File backup = new File(activity.getNoBackupFilesDir(), "progress.json.bak");

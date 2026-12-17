@@ -1,6 +1,8 @@
 const shapes={
+  moon:'<path d="M20.9 14a9.3 9.3 0 0 1-11-11A9.35 9.35 0 1 0 20.9 14Z"/><path d="M17 3v6m-3-3h6" stroke-width="1.8"/>',
+  sun:'<circle cx="12" cy="12" r="4.5"/><path d="M12 1.5V4m0 16v2.5M1.5 12H4m16 0h2.5M4.6 4.6l1.8 1.8m11.2 11.2 1.8 1.8m0-14.8-1.8 1.8M6.4 17.6l-1.8 1.8"/>',
   practice:'<path d="M12 6c-3-2.2-6.6-2.5-10-1v14c3.4-1.5 7-1.2 10 1 3-2.2 6.6-2.5 10-1V5c-3.4-1.5-7-1.2-10 1Zm0 0v14"/>',
-  tests:'<rect x="4" y="4.5" width="16" height="17" rx="2.7"/><rect x="8" y="2" width="8" height="5" rx="1.6" fill="white"/><path d="m8.5 14 2.3 2.3 4.9-5.1"/>',
+  tests:'<rect x="4" y="4.5" width="16" height="17" rx="2.7"/><rect x="8" y="2" width="8" height="5" rx="1.6" fill="var(--surface)"/><path d="m8.5 14 2.3 2.3 4.9-5.1"/>',
   review:'<path d="M3.5 11a8.6 8.6 0 1 1 2.2 6.8M3.5 5.5V11H9m3-3v4l3 2"/>',
   bookmark:'<path d="M5 4.8A2.3 2.3 0 0 1 7.3 2.5h9.4A2.3 2.3 0 0 1 19 4.8V21l-7-4.6L5 21Z"/>',
   on:'<path d="M3 9h3.5L12 4.5v15L6.5 15H3zM16 8q3.5 4 0 8m3-11q6 7 0 14"/>',
@@ -38,9 +40,13 @@ return `<svg viewBox="0 0 328 200" class="scene" preserveAspectRatio="xMaxYMax m
 <g id="coin"><rect x="-17" y="-4" width="34" height="9" rx="4.5" fill="#e48b14"/><rect x="-17" y="-5" width="34" height="8" rx="4" fill="#ffb61b"/><path d="M-11-1h4M6-1h2" stroke="#ffe36c" stroke-width="6"/><ellipse rx="16.7" ry="3.5" cy="-3.5" fill="#ffdf4d"/><ellipse rx="13" ry="2" cy="-3.5" fill="#ffbf1d"/></g>
 <path id="spark" d="M0-10Q1.8-2 8 0Q1.8 2 0 10Q-1.8 2-8 0Q-1.8-2 0-10Z"/>
 </defs>
-<path fill="white" opacity=".7" d="M328 84h-50a10 9 0 0 1 10-9c2-14 19-20 29-10 3-6 6-8 11-8Zm-202 38h97a16 13 0 0 0-10-10c0-22-27-33-42-12a13 13 0 0 0-23 8q-18-2-22 14"/>
-<path fill="#c3e5ff" d="M328 99Q290 95 261 117C203 154 181 117 124 148Q94 161 0 144H-700v56H328"/>
-<path fill="#afd9ff" opacity=".8" d="M-700 162H0C62 153 93 192 197 163Q297 140 328 125v75H-700"/>
+<g class="night-sky" fill="#c4ddff">
+ <path fill="#ffe4a2" d="M292 16a14 14 0 1 0 13 19 15 15 0 0 1-13-19"/>
+ <circle cx="201" cy="24" r="2"/><circle cx="179" cy="79" r="1.7"/><circle cx="311" cy="59" r="1.8"/><circle cx="138" cy="83" r="1.3"/><circle cx="270" cy="21" r="1.3"/>
+</g>
+<path fill="var(--cloud,white)" opacity=".7" d="M328 84h-50a10 9 0 0 1 10-9c2-14 19-20 29-10 3-6 6-8 11-8Zm-202 38h97a16 13 0 0 0-10-10c0-22-27-33-42-12a13 13 0 0 0-23 8q-18-2-22 14"/>
+<path fill="var(--horizon,#c3e5ff)" d="M328 99Q290 95 261 117C203 154 181 117 124 148Q94 161 0 144H-700v56H328"/>
+<path fill="var(--hill,#afd9ff)" opacity=".8" d="M-700 162H0C62 153 93 192 197 163Q297 140 328 125v75H-700"/>
 <ellipse cx="242" cy="161" rx="73" ry="7" fill="#649fee" opacity=".32"/>
 <use href="#spark" fill="#ffbf20" transform="translate(169 53) scale(1.05)"/><use href="#spark" fill="#fff" transform="translate(298 36) scale(.8)"/><use href="#spark" fill="#ffbe1b" transform="translate(310 101) scale(.74)"/><use href="#spark" fill="#fff" transform="translate(148 113) scale(.63)"/>
 <g transform="translate(0 1)">

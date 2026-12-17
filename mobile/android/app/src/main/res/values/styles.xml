@@ -1,11 +1,14 @@
 <resources>
   <style name="FinchTheme" parent="android:style/Theme.Material.Light.NoActionBar">
     <item name="android:colorAccent">#365ff1</item>
-    <item name="android:windowBackground">#f5f8fd</item>
-    <item name="android:windowLightStatusBar">true</item>
-    <item name="android:windowLightNavigationBar">true</item>
-    <item name="android:statusBarColor">#ffffff</item>
-    <item name="android:navigationBarColor">#ffffff</item>
+    <item name="android:windowBackground">@color/studyBackground</item>
+    <item name="android:windowLightStatusBar">@bool/lightBars</item>
+    <item name="android:windowLightNavigationBar">@bool/lightBars</item>
+    <item name="android:statusBarColor">@color/barBackground</item>
+    <item name="android:navigationBarColor">@color/barBackground</item>
     <item name="android:windowNoTitle">true</item>
   </style>
+  <color name="studyBackground">#f5f8fd</color>
+  <color name="barBackground">#ffffff</color>
+  <bool name="lightBars">true</bool>
 </resources>

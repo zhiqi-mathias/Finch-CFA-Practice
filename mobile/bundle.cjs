@@ -6,7 +6,7 @@ const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&g
 const font=fs.readFileSync(path.join(root,'nunito.ttf')).toString('base64');
 const css=read('style.css').replace('url(nunito.ttf)',`url(data:font/ttf;base64,${font})`)+'\n'+read('mobile/assets/mobile.css');
 let html=read('index.html').replace('<link rel="stylesheet" href="style.css">',()=>`<style>${css}</style>`)
-  .replace('<script src="app.js">','<script src="mobile/assets/device.js"></script><script src="app.js">')
+  .replace('<script src="appearance.js">','<script src="mobile/assets/device.js"></script><script src="appearance.js">')
   .replace('<div role="status" id="toast">',()=>`<div id="storage-warning" role="alert" hidden>Unable to save progress on this device. Free some space and try again.</div>
     <template id="policy">${read('mobile/store/privacy-content.html')}</template>
     <template id="credits"><pre>${esc(read('LICENSE')+'\n'+read('OFL.txt'))}</pre></template>

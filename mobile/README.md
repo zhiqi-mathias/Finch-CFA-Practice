@@ -24,6 +24,8 @@ The Swift app uses a nonpersistent WebKit data store. It loads the bundled docum
 
 ## Checks
 
+Run `node mobile/tests/appearance.cjs` with the Chrome setup below to check System, Light and Night across the web and bundled mobile editions. The test changes the device preference, switches themes during a question, reopens the profile and checks that resetting returns to System. Screenshots are saved in `mobile/build/appearance`.
+
 Run `node test.cjs` at the repository root. Run `node mobile/bundle.cjs` again before testing changes. To run the offline touch suite, make `playwright-core` available to Node and set `CHROME` to the local Chrome executable. Run `node mobile/tests/touch.cjs`. Tests use isolated sessions, block networking, simulate each native bridge, and write preview screenshots under the ignored build directory.
 
 Run `node mobile/tests/learner.cjs` for two longer sessions with the same Chrome dependency. This suite drives visible controls with taps and swipes, rotates the viewport and creates a new browser context on each launch. It keeps only the simulated native file between launches. To check the shipped document, extract `assets/finch.html` from the APK and set `FINCH_DOCUMENT` to that file’s absolute path. These sessions use Chromium for both storage adapters.

@@ -170,6 +170,7 @@
 				"$(SRCROOT)/../../LICENSE",
 				"$(SRCROOT)/../../OFL.txt",
 				"$(SRCROOT)/../../app.js",
+				"$(SRCROOT)/../../appearance.js",
 				"$(SRCROOT)/../../bank.js",
 				"$(SRCROOT)/../../art.js",
 				"$(SRCROOT)/../../drills.js",

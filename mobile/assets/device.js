@@ -1,10 +1,10 @@
 // Only the native app can supply this store. Never fall back to browser data.
 window.FinchDevice=(()=>{
  const android=window.FinchAndroid,apple=window.webkit?.messageHandlers;
- const warning=document.getElementById('storage-warning');
+ const warning=()=>document.getElementById('storage-warning');
  let last=Promise.resolve(true);
  function failed(){
-   warning.hidden=false;
+   warning().hidden=false;
    return false;
  }
  function read(){
@@ -19,15 +19,19 @@ window.FinchDevice=(()=>{
      delete window.finchInitial;
      return new TextDecoder().decode(bytes);
    }catch(e){
-     warning.textContent='Could not read saved progress. Reopen Finch to retry. Changes here are temporary.';
-     failed();throw e;
+     // The appearance script reads progress before the body is parsed.
+     document.addEventListener('DOMContentLoaded',()=>{
+       warning().textContent='Could not read saved progress. Reopen Finch to retry. Changes here are temporary.';
+       failed();
+     },{once:true});
+     throw e;
    }
  }
  function write(text){
    try{
      const result=android?android.save(text):apple.progress.postMessage(text);
      const pending=Promise.resolve(result).catch(()=>false).then(ok=>{
-       if(pending===last)warning.hidden=ok===true;
+       if(pending===last)warning().hidden=ok===true;
        return ok===true;
      });
      last=pending;
@@ -107,7 +111,16 @@ window.FinchDevice=(()=>{
    if(page!=='practice'){run('nav','practice');return true}
    return false;
  }
- return {read,write,feedback,back,privacy,calculator,
+ function systemDark(){
+   try{return android?.systemDark?.()}catch{return undefined}
+ }
+ function appearance(mode){
+   try{
+     if(android)android.appearance?.(mode);
+     else apple?.appearance?.postMessage(mode);
+   }catch{}
+ }
+ return {read,write,feedback,back,privacy,calculator,systemDark,appearance,
    privacyButton:()=>btn('Privacy & storage','privacy','textlink privacy-link'),
    calcButton:()=>btn('Calculator','calculator','calc-button')};
 })();

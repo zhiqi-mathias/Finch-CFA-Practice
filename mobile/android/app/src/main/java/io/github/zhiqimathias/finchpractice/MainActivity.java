@@ -1,6 +1,7 @@
 package io.github.zhiqimathias.finchpractice;
 
 import android.app.Activity;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -8,6 +9,7 @@ import android.util.AtomicFile;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -30,11 +32,47 @@ import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private WebView browser;
+    private FrameLayout root;
+    private String theme = "system";
+
+    private boolean systemNight() {
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private void applyTheme(String choice) {
+        if (browser == null) return;
+        theme = choice;
+        boolean dark = "dark".equals(choice) || ("system".equals(choice) && systemNight());
+        int surface = dark ? 0xff172337 : Color.WHITE;
+        root.setBackgroundColor(surface);
+        browser.setBackgroundColor(dark ? 0xff0e1625 : 0xfff5f8fd);
+        getWindow().setStatusBarColor(surface);
+        getWindow().setNavigationBarColor(surface);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController bars = getWindow().getInsetsController();
+            int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (bars != null) bars.setSystemBarsAppearance(dark ? 0 : mask, mask);
+        } else {
+            View decor = getWindow().getDecorView();
+            int mask = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            int flags = decor.getSystemUiVisibility();
+            decor.setSystemUiVisibility(dark ? flags & ~mask : flags | mask);
+        }
+    }
+
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        if (browser != null && "system".equals(theme)) {
+            applyTheme(theme);
+            browser.evaluateJavascript("window.dispatchEvent(new Event('finchappearance'))", null);
+        }
+    }
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.WHITE);
+        root = new FrameLayout(this);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -71,7 +109,9 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
-        browser.addJavascriptInterface(new Device(), "FinchAndroid");
+        Device device = new Device();
+        browser.addJavascriptInterface(device, "FinchAndroid");
+        applyTheme(device.savedTheme());
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::navigateBack);
@@ -107,6 +147,25 @@ public final class MainActivity extends Activity {
 
     public final class Device {
         private final AtomicFile progress = new AtomicFile(new File(getNoBackupFilesDir(), "progress.json"));
+        private String savedTheme() {
+            String text = read();
+            if (text != null && !text.isEmpty()) {
+                try {
+                    String preference = new JSONObject(text).optString("theme");
+                    if ("dark".equals(preference) || "light".equals(preference)) return preference;
+                } catch (org.json.JSONException ignored) {}
+            }
+            return "system";
+        }
+
+        @JavascriptInterface public boolean systemDark() { return systemNight(); }
+
+        @JavascriptInterface public void appearance(String mode) {
+            if ("dark".equals(mode) || "light".equals(mode) || "system".equals(mode)) {
+                runOnUiThread(() -> applyTheme(mode));
+            }
+        }
+
         @JavascriptInterface public synchronized String read() {
             try {
                 // openRead (via readFully) recovers an interrupted legacy

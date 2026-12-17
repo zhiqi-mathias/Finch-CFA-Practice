@@ -20,9 +20,11 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
         let root = UIViewController()
-        root.view.backgroundColor = .white
+        root.view.backgroundColor = UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 23/255, green: 35/255, blue: 55/255, alpha: 1) : .white
+        }
         window.rootViewController = root
-        window.overrideUserInterfaceStyle = .light
         self.window = window
         do {
             let folder = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
@@ -31,7 +33,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                 throw CocoaError(.fileNoSuchFile)
             }
             let app = StudyView(document: try String(contentsOf: url, encoding: .utf8),
-                                store: try ProgressStore(root: folder))
+                                store: try ProgressStore(root: folder)) { [weak window] mode in
+                switch mode {
+                case "dark": window?.overrideUserInterfaceStyle = .dark
+                case "light": window?.overrideUserInterfaceStyle = .light
+                default: window?.overrideUserInterfaceStyle = .unspecified
+                }
+            }
             study = app
             let view = app.webView
             view.translatesAutoresizingMaskIntoConstraints = false

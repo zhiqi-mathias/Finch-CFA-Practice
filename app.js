@@ -1,7 +1,6 @@
 'use strict';
 const el=id=>document.getElementById(id);
-const dialog=el('modal'),letters='ABCD',saveKey='finch-cfa-v1';
-const device=window.FinchDevice;
+const dialog=el('modal'),letters='ABCD';
 const capitalize=s=>s[0].toUpperCase()+s.slice(1);
 const fmt=n=>n.toLocaleString('en-US');
 const day=(ago=0)=>{let d=new Date();d.setDate(d.getDate()-ago);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
@@ -13,7 +12,7 @@ const reviewLists={
 };
 const profile=()=>({...rounds(),missed:[],guessed:[],saved:[],seen:{},attempts:0,correct:0});
 const defaults=()=>({
-  version:4,level:1,mode:'Standard',daily:20,days:{},sound:true,tab:'practice',
+  version:4,level:1,mode:'Standard',daily:20,days:{},sound:true,theme:'system',tab:'practice',
   levels:Object.fromEntries(trackIds.map(id=>[id,profile()])),
   lastLevel:Object.fromEntries(Object.entries(programs).map(([name,ids])=>[name,ids[0]]))
 });
@@ -59,6 +58,7 @@ function restore(prior){
  if(['practice','tests','review'].includes(prior.tab))data.tab=prior.tab;
  if(natural(prior.daily)&&prior.daily>=1&&prior.daily<=500)data.daily=prior.daily;
  if(typeof prior.sound==='boolean')data.sound=prior.sound;
+ if(validAppearance(prior.theme))data.theme=prior.theme;
  for(const [date,n] of Object.entries(prior.days??{})){
    if(/^\d{4}-(?:[1-9]|1[0-2])-(?:[1-9]|[12]\d|3[01])$/.test(date)&&natural(n))data.days[date]=n;
  }
@@ -142,10 +142,10 @@ function restoreRounds(src,dest,level,path,legacy,olderChoices){
    }
  }
 }
-let state=defaults(),persistent=true,noticeTimer,audioCtx;
-let stored;
-try{stored=device?device.read():localStorage.getItem(saveKey)}catch{persistent=false;notice('Progress will last for this visit only.')}
-if(stored)try{state=restore(JSON.parse(stored))}catch{notice('Could not read saved progress. Starting a new session.')}
+let state=defaults(),noticeTimer,audioCtx;
+if(loadError)notice(loadError);
+if(initialProfile)try{state=restore(initialProfile)}catch{persistent=false;notice('Could not read saved progress. Changes will last for this visit only.')}
+initialProfile=null;
 let page=state.tab,reviewView='missed',size=20;
 const pathway=()=>state.level===3?current().pathway:'';
 const needsPathway=()=>state.level===3&&!pathway();
@@ -317,11 +317,30 @@ function segment(items,active,act,cls='',label=''){
 function track(cur,total){
  return `<div class="track" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuenow="${Math.min(cur,total)}" aria-valuemax="${total}"><i style="width:${Math.min(100,cur*100/total)}%"></i></div>`;
 }
+const nightMode=()=>document.documentElement.dataset.theme==='dark';
+function updateAppearance(){
+ applyAppearance(state.theme);
+ const button=el('theme-toggle');
+ button.title=nightMode()?'Switch to light mode':'Switch to night mode';
+ button.setAttribute('aria-pressed',String(nightMode()));
+ for(const choice of document.querySelectorAll('[data-act="theme"]')){
+    const selected=choice.dataset.value===state.theme;
+    choice.classList.toggle('active',selected);
+    choice.setAttribute('aria-pressed',String(selected));
+ }
+}
+function followSystem(){
+ if(state.theme==='system')updateAppearance();
+}
+systemAppearance?.addEventListener('change',followSystem);
+window.addEventListener('finchappearance',followSystem);
 function header(){
  el('nav').innerHTML=['practice','tests','review'].map(t=>`<button class="${t===page?'active':''}" data-act="nav" data-value="${t}" ${t===page?'aria-current="page"':''}>${icon(t)}${capitalize(t)}</button>`).join('');
  el('status').innerHTML=`<button class="hstat" data-act="stats" title="Daily streak" aria-label="${streak()} day streak. View progress">${icon('fire',25)}${streak()}</button>
  <button class="hstat" data-act="stats" title="Experience points" aria-label="${xp()} experience points. View progress">${icon('bolt',25)}${fmt(xp())} XP</button>
- <div class="line"></div>${tool(state.sound?'on':'off','sound',state.sound?'Mute sounds':'Enable sounds','',21)}`;
+ <div class="line"></div><div class="utilities">
+ <button id="theme-toggle" class="tool" data-act="toggleTheme" aria-label="Night mode" aria-pressed="${nightMode()}" title="Switch to ${nightMode()?'light':'night'} mode">${icon('moon',21)}${icon('sun',21)}</button>
+ ${tool(state.sound?'on':'off','sound',state.sound?'Mute sounds':'Enable sounds','',21)}</div>`;
 }
 function goal(){
  const done=today()>=state.daily;
@@ -356,7 +375,9 @@ function settings(prefix=''){
  ${showTopic?`<div class="field"><label class="name" for="${prefix}topic">Topic</label><div class="pick">${icon('layers',19)}<select id="${prefix}topic" data-topic aria-label="Topic">
  ${choices.map(k=>`<option value="${k}" ${k===t?'selected':''}>${optionLabel(k)}</option>`).join('')}</select>${icon('down',18)}</div></div>`:''}
  <div class="field"><div class="name">Explanations <button class="info" aria-label="About explanation modes" data-act="modes">${icon('info',17)}</button></div>
- ${segment([['Standard','Standard'],['Simple','Simple']],state.mode,'mode','modes','Explanation detail')}</div>`;
+ ${segment([['Standard','Standard'],['Simple','Simple']],state.mode,'mode','modes','Explanation detail')}</div>
+ <div class="field"><div class="name">Appearance</div>
+ ${segment(appearanceOptions,state.theme,'theme','appearance','Appearance')}</div>`;
 }
 const settingsLabel=()=>page==='practice'?'Practice settings':page==='tests'?'Test settings':'Review settings';
 function side(){
@@ -692,7 +713,7 @@ async function resetProgress(){
  }
  dialog.close();
  state=next;page=state.tab;reviewView='missed';size=20;
- persistent=true;render(true);
+ persistent=true;updateAppearance();render(true);
  notice(persistent?'Progress reset.':'Reset for this visit only. Browser storage is unavailable.');
 }
 function run(act,val){
@@ -704,6 +725,10 @@ function run(act,val){
    if(page==='review')reviewView=defaultReview();
    render(true);return;
  case 'sound':state.sound=!state.sound;play('on');header();save();notice(state.sound?'Sound on':'Sound off');return;
+ case 'toggleTheme':return run('theme',nightMode()?'light':'dark');
+ case 'theme':
+   if(!validAppearance(val))return;
+   state.theme=val;updateAppearance();save();return;
  case 'stats':return showStats();
  case 'privacy':return device?.privacy();
  case 'calculator':return device?.calculator();

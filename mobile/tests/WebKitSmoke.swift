@@ -8,7 +8,7 @@ struct WebKitSmoke {
         let app = NSApplication.shared
         app.setActivationPolicy(.prohibited)
         Task { @MainActor in
-            do { try await verify(); print("WebKit passed offline startup, review, relaunch, failed reset, recovery and reset"); exit(0) }
+            do { try await verify(); print("WebKit passed offline startup, night mode, review, relaunch, failed reset, recovery and reset"); exit(0) }
             catch { print("Failure", error); exit(1) }
         }
         app.run()
@@ -35,10 +35,18 @@ struct WebKitSmoke {
             let ok = try await view.evaluateJavaScript(command)
             if ok as? Bool != true { throw NSError(domain: "Failed check " + command, code: 1) }
         }
-        let first = StudyView(document: page, store: store)
+        var appearance = ""
+        let first = StudyView(document: page, store: store) { appearance = $0 }
         precondition(!first.webView.configuration.websiteDataStore.isPersistent)
         first.webView.frame = CGRect(x: 0, y: 0, width: 375, height: 667)
         try await ready(first.webView)
+        try await check(first.webView, """
+            run('settings');
+            document.querySelector('dialog [data-act=theme][data-value=dark]').click();
+            document.querySelector('dialog [data-act=close]').click();
+            document.documentElement.dataset.theme==='dark' &&
+            document.querySelector('#theme-toggle').getAttribute('aria-pressed')==='true'
+        """)
         try await check(first.webView, """
             run('level','frm2'); run('bookmark');
             choose(here(session()).order.indexOf(0));advance();run('explain');
@@ -48,10 +56,14 @@ struct WebKitSmoke {
         try await Task.sleep(nanoseconds: 300_000_000)
         let data = try store.read()
         precondition(!data.isEmpty)
+        precondition(appearance == "dark")
         first.stop()
-        let next = StudyView(document: page, store: store)
+        appearance = ""
+        let next = StudyView(document: page, store: store) { appearance = $0 }
+        precondition(appearance == "dark")
         try await ready(next.webView)
         try await check(next.webView, """
+            document.documentElement.dataset.theme==='dark' &&
             state.level==='frm2' && xp()===10 && current().saved[0]===here(session()).id &&
             current().guessed[0]===here(session()).id && here(session()).graded
         """)
@@ -116,7 +128,7 @@ struct WebKitSmoke {
         restored.stop()
         let reset = StudyView(document: page, store: store)
         try await ready(reset.webView)
-        try await check(reset.webView, "xp()===0 && !state.levels.frm2.guessed.length && !state.levels.frm2.saved.length")
+        try await check(reset.webView, "state.theme==='system' && xp()===0 && !state.levels.frm2.guessed.length && !state.levels.frm2.saved.length")
         reset.stop()
     }
 }

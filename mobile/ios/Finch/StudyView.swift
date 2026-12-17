@@ -9,10 +9,12 @@ final class StudyView: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWit
     let webView: WKWebView
     let store: ProgressStore
     private let document: String
+    private let applyAppearance: (String) -> Void
 
-    init(document: String, store: ProgressStore) {
+    init(document: String, store: ProgressStore, applyAppearance: @escaping (String) -> Void = { _ in }) {
         self.document = document
         self.store = store
+        self.applyAppearance = applyAppearance
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         webView = WKWebView(frame: .zero, configuration: config)
@@ -20,9 +22,13 @@ final class StudyView: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWit
         let controller = webView.configuration.userContentController
         controller.addScriptMessageHandler(self, contentWorld: .page, name: "progress")
         controller.add(self, name: "feedback")
+        controller.add(self, name: "appearance")
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = false
         #if canImport(UIKit)
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.alwaysBounceHorizontal = false
         webView.allowsLinkPreview = false
@@ -39,6 +45,9 @@ final class StudyView: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWit
         let controller = webView.configuration.userContentController
         controller.removeAllUserScripts()
         if let saved = try? store.read() {
+            if let profile = try? JSONSerialization.jsonObject(with: saved) as? [String: Any] {
+                applyAppearance(profile["theme"] as? String ?? "system")
+            }
             let script = "window.finchInitial='" + saved.base64EncodedString() + "';"
             controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
@@ -68,8 +77,12 @@ final class StudyView: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWit
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.frameInfo.isMainFrame, message.name == "feedback",
-              let kind = message.body as? String else { return }
+        guard message.frameInfo.isMainFrame, let kind = message.body as? String else { return }
+        if message.name == "appearance" {
+            if ["light", "dark", "system"].contains(kind) { applyAppearance(kind) }
+            return
+        }
+        guard message.name == "feedback" else { return }
         #if canImport(UIKit)
         UINotificationFeedbackGenerator().notificationOccurred(kind == "right" ? .success : .warning)
         #endif

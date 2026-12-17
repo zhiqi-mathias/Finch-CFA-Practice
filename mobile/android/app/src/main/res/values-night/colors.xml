@@ -1,0 +1,5 @@
+<resources>
+  <color name="studyBackground">#0e1625</color>
+  <color name="barBackground">#172337</color>
+  <bool name="lightBars">false</bool>
+</resources>

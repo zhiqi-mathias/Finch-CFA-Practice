@@ -10,6 +10,8 @@ Finch is a free, open-source study app. Choose **CFA**, **FRM**, **CAIA** or **C
 - **Tests** offers untimed sets of up to 40 questions, with a score and a chance to retry mistakes.
 - **Review** separates mistakes, guesses and bookmarks. Answer a missed question correctly to clear it from Mistakes.
 
+Tap the moon beside the sound button for **Night** mode, or the sun to return to **Light**. In **Settings → Appearance**, choose **System** to follow your device again. Finch remembers the preference locally across all exams.
+
 ### When you get an answer right
 
 Choose **Show explanation** to check your reasoning, or continue immediately. At the end of Practice, Tests or Review, choose **Review correct answers** to revisit the explanations. Use **Previous**, **Next** or the question selector to move between them.
@@ -117,7 +119,7 @@ If you find a mistake, include the level, topic, question text and your reasonin
 - `curriculum.js` contains the 2027 sampling targets, source links and new cases and calculations. Append new templates after all existing ones to preserve saved question IDs.
 - `programs.js` defines the exam switcher, topic names, sampling weights and four-option question generators.
 - `frm.js`, `caia.js` and `cfp.js` hold each program’s cases, numerical templates and independent calculation checks.
-- `app.js` selects rounds, scores responses and saves progress.
+- `appearance.js` restores the saved theme before the first screen appears. `app.js` selects rounds, scores responses and saves progress.
 - `index.html`, `style.css` and `art.js` provide the interface and illustrations.
 
 Read the [question and release checks](QUALITY.md). Register CFA tasks in `objectives.txt` and give each new FRM, CAIA or CFP task its own stable objective key in its program file. Run the checks with Node.js 20 or newer. They exercise the question bank, round selection, scoring, review and saved state. They do not establish that every explanation is financially accurate.
