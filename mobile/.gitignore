@@ -1,0 +1,16 @@
+build/
+.gradle/
+local.properties
+*.xcuserstate
+xcuserdata/
+DerivedData/
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*.ipa
+*.aab
+*.apk
+node_modules/
+.DS_Store

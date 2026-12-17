@@ -1,5 +1,7 @@
 # Finch · CFA, FRM, CAIA and CFP practice
 
+The [Android and iOS projects](mobile/README.md) bundle the practice content for offline use. Each installation keeps progress on that device. The web edition remains available separately.
+
 [**Download the source from GitHub**](https://github.com/zhiqi-mathias/Finch-CFA-Practice/archive/refs/heads/main.zip) · [Browse the repository](https://github.com/zhiqi-mathias/Finch-CFA-Practice) · [Try the hosted demo](https://finch-cfa-study.quick-badge-0539.chatgpt.site/)
 
 Finch is a free, open-source study app. Choose **CFA**, **FRM**, **CAIA** or **CFP** in the exam switcher. Select a level or part where applicable, then answer ten multiple-choice questions. Choose **Standard** for the reasoning and calculation or **Simple** for a short explanation in plain language. You can switch between them after checking your answer.

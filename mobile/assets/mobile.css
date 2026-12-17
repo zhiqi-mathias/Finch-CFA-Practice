@@ -1,0 +1,70 @@
+html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+body{padding-bottom:74px}
+body,button{-webkit-touch-callout:none}
+button{user-select:none;-webkit-user-select:none}
+nav{position:fixed;inset:auto 0 0;z-index:4;display:flex;align-items:stretch;height:66px;background:#fff;border-top:1px solid var(--light);width:100%;margin:0;padding:0 max(2%,calc(50% - 330px));gap:0;box-shadow:0 -4px 18px #13225508}
+nav button{flex:1;flex-direction:column;gap:2px;justify-content:center;font-size:.85rem;padding:5px}
+nav button svg{width:24px;height:24px}
+nav button.active:after{inset:0 30% auto;height:3px;border-radius:0 0 4px 4px}
+header .bar{height:60px;flex-wrap:nowrap}
+header .brand{height:auto}
+main{margin-top:14px}
+.hints{display:none}
+.status .tool,.close,.progress .tool,.hstat{min-height:44px;min-width:40px}
+.quick button,.seg button,.guess-toggle,.smallbtn{min-height:44px}
+#toast{bottom:86px}
+#storage-warning{position:fixed;left:0;right:0;bottom:66px;background:#802238;color:white;padding:8px 15px;font-size:.93rem;z-index:6}
+.privacy-link{width:100%;font-size:1rem;min-height:44px;margin-top:10px}
+dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:normal .9rem/1.5 system-ui}
+dialog{max-height:94dvh;overscroll-behavior:contain}
+dialog summary{padding-block:8px}
+.support-url{overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+dialog details h2{font-size:1.1rem}
+.calc-button{font-size:.86rem;font-weight:850;color:var(--blue2);background:var(--soft);padding:10px 12px;border-radius:12px;min-height:40px}
+.calc-screen{background:var(--bg);border-radius:14px;text-align:right;padding:8px 12px 12px;font-variant-numeric:tabular-nums}
+.calc-screen small{display:block;min-height:1.4em;color:var(--muted)}
+.calc-screen output{display:block;font-weight:850;font-size:clamp(1rem,6vw,1.65rem);overflow-wrap:anywhere}
+dialog p.calc-prompt{color:var(--ink);font-size:.96rem;max-height:24dvh;overflow:auto;margin:0 0 14px}
+.keypad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.keypad button{min-height:44px;min-width:0;border-radius:12px;font-size:1.18rem;font-weight:800;background:var(--soft)}
+.keypad button:active{background:#cadbff}
+.keypad button:nth-child(4n){color:var(--blue2);background:#dee7ff}
+.keypad button.action{margin:0;grid-column:span 2;background:var(--blue);font-size:1rem}
+@media(max-height:700px){
+ dialog[data-type=calculator]{padding:14px 16px}
+ dialog[data-type=calculator] .dialog-title{margin-bottom:5px}
+ dialog p.calc-prompt{max-height:17dvh;margin:0 0 8px}
+ .calc-screen{padding-block:6px}
+ .keypad{gap:5px;margin-top:8px}
+ .keypad button.action{min-height:44px;padding:6px}
+}
+@media(max-width:680px){
+ main{gap:10px;width:94%;margin-bottom:8px}
+ .primary{padding:13px 14px 20px;border-radius:20px}
+ .panel .progress{gap:9px}
+ .progress label{font-size:.84rem}
+ .prompt{margin-top:9px}
+ .prompt h1,.prompt.long h1{margin:12px 0 16px}
+ .status{gap:9px}
+ .mobile-exams .programs{padding:4px}
+ .quick{padding:0 6px}
+ .quick button{min-height:38px}
+ .progress .track{min-width:8px}
+ dialog{padding:20px}
+ .feedback.ok{gap:8px}
+}
+@media(max-width:370px){
+ .bar{padding:0 3%}
+ .brand{font-size:1.4rem}
+ .brand svg{width:30px}
+ .status{gap:4px}
+ .hstat{font-size:.85rem}
+ .progress label span{display:none}
+ .progress .track{display:none}
+ .progress{justify-content:space-between}
+ .calc-button{margin-left:auto}
+ .seg button{font-size:.82rem}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

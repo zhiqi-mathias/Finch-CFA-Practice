@@ -1,0 +1,11 @@
+<resources>
+  <style name="FinchTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:colorAccent">#365ff1</item>
+    <item name="android:windowBackground">#f5f8fd</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
+    <item name="android:statusBarColor">#ffffff</item>
+    <item name="android:navigationBarColor">#ffffff</item>
+    <item name="android:windowNoTitle">true</item>
+  </style>
+</resources>

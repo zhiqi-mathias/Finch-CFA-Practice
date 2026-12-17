@@ -1,0 +1,35 @@
+{
+  "name": "Finch Exam Practice",
+  "defaultLanguage": "en-US",
+  "version": "1.0.0",
+  "build": 1,
+  "proposedIdentifier": "io.github.zhiqimathias.finchpractice",
+  "category": "Education",
+  "pricing": {
+    "type": "Paid download",
+    "baseCountry": "United States",
+    "currency": "USD",
+    "price": "1.99",
+    "subscriptions": false,
+    "inAppPurchases": false,
+    "configuredInStores": false
+  },
+  "platforms": [
+    "Android phones and tablets",
+    "iPhone",
+    "iPad"
+  ],
+  "privacyPolicyURL": "https://finch-cfa-study.quick-badge-0539.chatgpt.site/privacy.html",
+  "supportURL": "https://finch-cfa-study.quick-badge-0539.chatgpt.site/support.html",
+  "googlePlay": {
+    "shortDescription": "Practice CFA, FRM, CAIA and U.S. CFP questions offline with explanations.",
+    "publicSupportEmail": null
+  },
+  "appStore": {
+    "subtitle": "Offline finance exam prep",
+    "keywords": "cfa,frm,caia,cfp,finance,exam,study,questions,quiz,calculator,investing,risk",
+    "promotionalText": "Study at your own pace with 7,236 questions and calculation variants. Pick an exam, check your reasoning and revisit lucky guesses offline."
+  },
+  "description": "Practice finance exam questions wherever you are. Choose a quick round, focus on one topic or take an untimed test with up to 40 questions.\n\nFinch includes 7,236 original exercises, including numerical variations across 136 calculation templates. Choose CFA Levels I–III and the Level III pathways, FRM Parts I and II, CAIA Levels I and II, or U.S. CFP.\n\nCheck the reasoning after any answer. Switch between a worked explanation and a short, plain-language explanation. Flag a lucky guess for review without losing points. Keep mistakes, guesses and bookmarks separate.\n\nUse the built-in calculator for numerical questions. Track your progress and set a daily goal. Everything you need to practice is included in the download.\n\nOne purchase. No subscriptions, advertising, sign-in or tracking. Progress stays on this device. There is no cloud backup or synchronization. Deleting the app and its data removes your progress.\n\nFinch is an independent study tool. It does not provide investment advice, official exam questions or written-response grading. It is not affiliated with or endorsed by CFA Institute, GARP, CAIA Association or CFP Board.",
+  "reviewNotes": "No demo account is needed. Launch with network access disabled. Choose an exam and open Settings for level and topic. Select an answer and choose Check answer. Correct answers offer Show explanation and I guessed. On numerical questions Calculator opens a keypad. Open the XP total to view Privacy & storage or reset local progress. The app bundles all content, has no server and does not process payments. Purchases are handled by the store."
+}

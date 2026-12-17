@@ -1,6 +1,7 @@
 'use strict';
 const el=id=>document.getElementById(id);
 const dialog=el('modal'),letters='ABCD',saveKey='finch-cfa-v1';
+const device=window.FinchDevice;
 const capitalize=s=>s[0].toUpperCase()+s.slice(1);
 const fmt=n=>n.toLocaleString('en-US');
 const day=(ago=0)=>{let d=new Date();d.setDate(d.getDate()-ago);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
@@ -142,7 +143,7 @@ function restoreRounds(src,dest,level,path,legacy,olderChoices){
 }
 let state=defaults(),persistent=true,noticeTimer,audioCtx;
 let stored;
-try{stored=localStorage.getItem(saveKey)}catch{persistent=false;notice('Progress will last for this visit only.')}
+try{stored=device?device.read():localStorage.getItem(saveKey)}catch{persistent=false;notice('Progress will last for this visit only.')}
 if(stored)try{state=restore(JSON.parse(stored))}catch{notice('Could not read saved progress. Starting a new session.')}
 let page=state.tab,reviewView='missed',size=20;
 const pathway=()=>state.level===3?current().pathway:'';
@@ -171,7 +172,11 @@ function streak(){let i=today()?0:1,days=0;while(state.days[day(i++)])days++;ret
 function save(){
   state.tab=page;
   if(!persistent)return;
-  try{localStorage.setItem(saveKey,JSON.stringify(state))}
+  try{
+    const text=JSON.stringify(state);
+    if(device)device.write(text);
+    else localStorage.setItem(saveKey,text);
+  }
   catch{if(persistent){persistent=false;notice('Progress will last for this visit only.')}}
 }
 function notice(msg){
@@ -179,6 +184,7 @@ function notice(msg){
   noticeTimer=setTimeout(()=>el('toast').classList.remove('show'),2100);
 }
 function play(kind){
+  if(device&&(kind==='right'||kind==='wrong'))device.feedback(kind);
   if(!state.sound)return;
   try{
     audioCtx??=new(window.AudioContext||window.webkitAudioContext)();
@@ -386,6 +392,7 @@ function question(r){
  }
  return `${page==='practice'?'':`<div class="lined subhead"><div class="row">${icon(page)}${page==='tests'?'Test':'Review'} · ${trackName(state.level)}</div>${btn(page==='tests'?'End test':'Back to review','exit','smallbtn')}</div>`}
   <div class="progress"><label>${sectionLabel(r)} ${r.index+1} <span>of ${r.cards.length}</span></label>${track(r.index+1,r.cards.length)}
+  ${device&&q.numeric?device.calcButton():''}
   ${tool('bookmark','bookmark',saved?'Remove bookmark':'Bookmark question',saved?'saved':'',23)}</div>
   <div class="prompt ${q.q.length>135?'long':''}">
    <div class="topic-line"><div class="tag">${icon('trend',18)}${topicLabel(q.topic)}</div>${q.added27?btn('New in Finch','guide','new-card'):''}</div>
@@ -456,7 +463,8 @@ function revealAnswer(){
  let box=document.querySelector('.feedback'),action=document.querySelector('[data-act="advance"]');
  if(!box||!action)return;
  let pos=action.getBoundingClientRect();
- if(pos.bottom>innerHeight-20)window.scrollBy({top:Math.min(pos.bottom-innerHeight+32,box.getBoundingClientRect().top-16),behavior:'instant'});
+ const visibleHeight=innerHeight-(device?el('nav').offsetHeight:0);
+ if(pos.bottom>visibleHeight-20)window.scrollBy({top:Math.min(pos.bottom-visibleHeight+32,box.getBoundingClientRect().top-16),behavior:'instant'});
 }
 function toggleIn(list,id,include){
  const i=list.indexOf(id);
@@ -563,8 +571,8 @@ function examGuide(id){
  <p class="mini">These percentages guide mixed rounds and tests. Short sets round to whole questions.${program==='CAIA'?' These are Finch’s own allocations across the curriculum.':''}</p></details>
  <p>${track.format}</p>
  <p class="mini">Finch offers independent practice for selected learning outcomes. Check the official materials for full exam coverage.</p>
- <h3>${track.provider} resources</h3>
- <div class="sources">${guideSources[program].map(externalLink).join('')}</div>
+ ${device?'':`<h3>${track.provider} resources</h3>
+ <div class="sources">${guideSources[program].map(externalLink).join('')}</div>`}
  </div>${btn(back?'Back to settings':'Done',back?'settings':'close')}`,'guide');
 }
 function guide(){
@@ -598,14 +606,14 @@ function guide(){
  <p class="mini">New mixed rounds use targets within these ranges. Short sets round to whole questions. Topic drills, 2027 additions and review use their own question pools.</p>
  </details>
  <p class="mini">Finch offers independent multiple-choice practice for selected learning outcomes. ${level===1?'':level===2?'Questions are standalone drills for Level II concepts. ':'Level III written responses are outside this app. '}Use the official material for full exam preparation.</p>
- <h3>CFA Institute resources</h3>
+ ${device?'':`<h3>CFA Institute resources</h3>
  <div class="sources">${outlines.map(key=>link(files+curriculumLinks[key],(topics[key]||levelNames[level])+' outline')).join('')}
- ${link(files+'curriculum-update-2027.pdf','2027 changes')}${link('https://www.cfainstitute.org/standards/professionals/code-ethics-standards','Ethics guidance')}</div>
+ ${link(files+'curriculum-update-2027.pdf','2027 changes')}${link('https://www.cfainstitute.org/standards/professionals/code-ethics-standards','Ethics guidance')}</div>`}
  </div>${btn(fromSettings?'Back to settings':'Done',fromSettings?'settings':'close')}`,'guide');
 }
 function mobile(){
  const html=settings('mobile-');
- show(settingsLabel(),html+btn('Done','close'),'settings');
+ show(settingsLabel(),html+(device?device.privacyButton():'')+btn('Done','close'),'settings');
 }
 function change(act,val){
  if(act==='program'){
@@ -661,9 +669,9 @@ function showStats(){
  <div class="lined"><h3>All exams</h3><strong>${fmt(xp())} XP</strong></div>
  <p>${streak()}-day streak. Answer a question each day to keep it going. Each correct answer earns 10 XP.</p>
  <h3>${trackName(state.level)}</h3>${metrics([[fmt(p.attempts),'Attempts'],[fmt(p.correct),'Correct'],[p.attempts?Math.round(100*p.correct/p.attempts)+'%':'—','Accuracy']])}
- <p class="mini">Progress is stored in this browser. Finch is an independent study tool with original questions and numerical variants.</p>
+ ${device?device.privacyButton():`<p class="mini">Progress is stored in this browser. Finch is an independent study tool with original questions and numerical variants.</p>
  <p class="mini">${refs.map(externalLink).join(' · ')}</p>
- <p class="mini"><a href="${repo}" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="${repo}/archive/${ref}.zip">Download Finch source (ZIP)</a> · MIT license</p>
+ <p class="mini"><a href="${repo}" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="${repo}/archive/${ref}.zip">Download Finch source (ZIP)</a> · MIT license</p>`}
  ${btn('Reset progress','reset','quiet')}`);
 }
 function saveDaily(){
@@ -681,14 +689,17 @@ function run(act,val){
    render(true);return;
  case 'sound':state.sound=!state.sound;play('on');header();save();notice(state.sound?'Sound on':'Sound off');return;
  case 'stats':return showStats();
+ case 'privacy':return device?.privacy();
+ case 'calculator':return device?.calculator();
  case 'reset':
-   return show('Reset all progress?',`<p>This permanently clears scores, streak, open rounds, bookmarks, guesses, mistakes and settings for every exam and pathway in this browser.</p>
+   return show('Reset all progress?',`<p>This permanently clears scores, streak, open rounds, bookmarks, guesses, mistakes and settings for every exam and pathway ${device?'on this device':'in this browser'}.</p>
     ${btn('Keep my progress','close')}${btn('Reset all progress','confirmReset','quiet')}`,'reset');
  case 'confirmReset':
    if(!dialog.open||dialog.dataset.type!=='reset')return;
    dialog.close();
    state=defaults();page=state.tab;reviewView='missed';size=20;
    persistent=true;render(true);
+   if(device)return device.resetStatus();
    return notice(persistent?'Progress reset.':'Reset for this visit only. Browser storage is unavailable.');
  case 'guide':return guide();
  case 'practice27':return change('topic','new27');

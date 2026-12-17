@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' version '8.13.2' }
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+}
+
+android {
+    namespace 'io.github.zhiqimathias.finchpractice'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.github.zhiqimathias.finchpractice'
+        minSdk 28
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    sourceSets.main.assets.srcDir '../../build/www'
+    def upload = System.getenv('FINCH_KEYSTORE')
+    if (upload) {
+        signingConfigs {
+            uploadKey {
+                storeFile file(upload)
+                storePassword System.getenv('FINCH_STORE_PASSWORD')
+                keyAlias System.getenv('FINCH_KEY_ALIAS')
+                keyPassword System.getenv('FINCH_KEY_PASSWORD')
+            }
+        }
+        buildTypes.release.signingConfig signingConfigs.uploadKey
+    }
+}
+
+tasks.register('bundleFinch', Exec) {
+    workingDir '../..'
+    commandLine 'node', 'bundle.cjs'
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('bundleFinch') }
