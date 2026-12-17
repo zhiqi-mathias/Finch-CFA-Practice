@@ -286,3 +286,33 @@ dialog .goal{margin-bottom:20px}
  .brand{font-size:1.48rem}
  .brand svg{width:32px}
 }
+
+/* The year and guide live alongside the existing level controls. */
+.edition,.new-card{display:inline-flex;align-items:center;gap:5px;font-size:.86rem;color:#2d54cc;background:var(--soft);border-radius:9px;padding:3px 8px;font-weight:850}
+.edition{margin-left:auto}
+.edition:hover,.new-card:hover{background:#e1eaff}
+.topic-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.topic-line .tag{max-width:100%}
+.new-card{background:#e4f8ef;color:#167055;padding:6px 10px}
+.new-card:hover{background:#d5f2e4}
+dialog[data-type=guide]{width:min(470px,94vw)}
+.guide .testnote{margin:0 0 16px;padding:15px 17px}
+.guide .testnote p{font-size:.94rem;color:#405787;margin:6px 0 10px}
+.guide .smallbtn{background:white;color:var(--blue2)}
+.guide details{border-block:1px solid var(--light);padding:12px 0}
+.guide summary{cursor:pointer;font-weight:850}
+.guide table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:8px}
+.guide td{padding:5px 0}
+.guide td+td{text-align:right;white-space:nowrap;font-weight:850;color:#435784;padding-left:9px}
+.guide .sources{display:flex;flex-wrap:wrap;gap:5px 15px;margin-top:7px;font-size:.91rem}
+.guide .sources a{color:var(--blue2);text-underline-offset:3px}
+.pick select{min-width:0}
+@media(max-width:680px){
+ .quick button.context{white-space:normal}
+ .quick button.context .dot{display:none}
+ .quick button.context b{display:block}
+ .quick button.adjust{flex-shrink:0}
+ .topic-line{gap:5px}
+ .new-card{padding:4px 8px}
+ dialog[data-type=guide]{padding:20px}
+}

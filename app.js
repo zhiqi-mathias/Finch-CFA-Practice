@@ -25,6 +25,7 @@ const study=()=>focused()?current().paths[pathway()]:current();
 const activeTopic=()=>page==='tests'&&study().tests?study().tests.topic:study().topic;
 const pathwayLabel=()=>topics[pathway()]||'All pathways';
 function topicLabel(t){
+ if(t==='new27')return '2027 additions';
  if(t==='core')return 'Core only';
  if(t==='all')return focused()?'Core + '+pathwayLabel():'All topics';
  return topics[t];
@@ -73,16 +74,49 @@ function countBy(items,fn){
  return map;
 }
 const pool=(topic=study().topic)=>bank.filter(q=>q.level===state.level&&allowed(q.topic)&&
- (topic==='all'||q.topic===topic||(topic==='core'&&state.level===3&&!pathKeys.includes(q.topic))));
-const pathwayCount=n=>Math.round(n*.3);
-function draw(n,topic,first){
- if(focused()&&topic==='all'){
-   const count=pathwayCount(n);
-   const specialty=draw(count,pathway(),false),core=draw(n-count,'core',false);
-   if(first&&specialty.length)return [specialty[0],...shuffle([...core,...specialty.slice(1)])];
-   return shuffle([...core,...specialty]);
+ (topic==='all'||q.topic===topic||(topic==='new27'&&q.added27)||(topic==='core'&&state.level===3&&!pathKeys.includes(q.topic))));
+const pathwayCount=n=>Math.round(n*blueprint[3].path[2]/100);
+
+// Round cumulative quotas with one offset so every draw totals exactly n.
+// This gives small topics a fair chance even in ten-question sets.
+function mixCounts(n,coreOnly=false){
+ const rows=shuffle(Object.entries(blueprint[state.level]).filter(([key])=>!coreOnly||key!=='path'));
+ const total=rows.reduce((sum,[key,range])=>sum+range[2],0);
+ const offset=Math.random(),counts={};
+ let weight=0,assigned=0;
+ for(const [key,range] of rows){
+   weight+=range[2];
+   const target=weight===total?n:Math.floor(n*weight/total+offset);
+   counts[key]=target-assigned;
+   assigned=target;
  }
- const p=current(), available=pool(topic),ids=[];
+ return counts;
+}
+function draw(n,topic,first){
+ const available=pool(topic);
+ if(!available.length)return [];
+ if(topic!=='all'&&topic!=='core')return sample(n,available);
+ const groups=new Map();
+ for(const q of available){
+   const key=pathKeys.includes(q.topic)?'path':q.topic;
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(q);
+ }
+ const firstId=first&&topic==='all'&&!focused()?['','1bond0-0','2equity0-0','3alloc0-0'][state.level]:null;
+ let lead=null;
+ const ids=[];
+ for(const [key,count] of Object.entries(mixCounts(n,topic==='core'))){
+   if(!count)continue;
+   const questions=groups.get(key);
+   const fixed=firstId&&questions.some(q=>q.id===firstId);
+   const selected=sample(count,questions,fixed?firstId:null);
+   if(fixed||(first&&focused()&&key==='path'))lead=selected.shift();
+   ids.push(...selected);
+ }
+ return lead?[lead,...shuffle(ids)]:shuffle(ids);
+}
+function sample(n,available,firstId=null){
+ const p=current(),ids=[];
  const families=new Map();
  for(const q of available){
    if(!families.has(q.family))families.set(q.family,[]);
@@ -98,7 +132,6 @@ function draw(n,topic,first){
     list.splice(0,unseen.length,...unseen);
    }
  }
- const firsts=['','1bond0-0','2equity0-0','3alloc0-0'];
  const picked=new Map();
  while(ids.length<Math.min(n,available.length)){
    let candidates=shuffle([...families.values()].filter(f=>f.length).map(f=>f[0]));
@@ -108,9 +141,9 @@ function draw(n,topic,first){
     return 500*rep+(p.seen[q.id]?60:0)+(points.get(q.topic)||0)*12+Math.min(uses.get(q.family)||0,8);
    }
    candidates.sort((a,b)=>penalty(a)-penalty(b));
-   const initial=first&&ids.length===0&&topic==='all';
-   const q=initial?(byID.get(firsts[state.level])||candidates[0]):candidates[0];
-   families.get(q.family).shift();
+   const q=firstId&&ids.length===0?byID.get(firstId):candidates[0];
+   const variants=families.get(q.family);
+   variants.splice(variants.indexOf(q),1);
    ids.push(q.id);points.set(q.topic,(points.get(q.topic)||0)+1);
    picked.set(q.family,(picked.get(q.family)||0)+1);
  }
@@ -169,9 +202,9 @@ function pathwayPicker(){
 }
 function settings(prefix=''){
  const t=activeTopic(),showTopic=page!=='review'&&!needsPathway();
- const choices=['all',...(focused()?['core']:[]),...topicKeys[state.level].filter(allowed)];
+ const choices=['all','new27',...(focused()?['core']:[]),...topicKeys[state.level].filter(allowed)];
  const optionLabel=k=>focused()&&k==='all'?'Core + pathway':focused()&&k===pathway()?'Pathway only':topicLabel(k);
- return `<div class="field"><div class="name">CFA level</div>${segment([1,2,3].map(x=>[x,levelNames[x]]),state.level,'level','','CFA level')}</div>
+ return `<div class="field"><div class="name">CFA level ${btn('2027 guide '+icon('info',15),'guide','edition')}</div>${segment([1,2,3].map(x=>[x,levelNames[x]]),state.level,'level','','CFA level')}</div>
  ${state.level===3?`<div class="field"><label class="name" for="${prefix}pathway">Pathway</label><div class="pick">${icon(pathways[pathway()]?.[0]||'trend',19)}<select id="${prefix}pathway" data-pathway>
  ${needsPathway()?'<option value="" disabled selected>Choose a pathway</option>':''}
  ${[...pathKeys,'all'].map(k=>`<option value="${k}" ${k===pathway()?'selected':''}>${topics[k]||'All pathways'}</option>`).join('')}</select>${icon('down',18)}</div></div>`:''}
@@ -185,7 +218,7 @@ function side(){
  el('goal').innerHTML=goal();
  el('settings').innerHTML=`<h2>${icon('slider',22)}${settingsLabel()}</h2>`+settings();
  const summary=needsPathway()?'Choose pathway':state.level===3&&(page==='review'||activeTopic()==='all')?pathwayLabel():page==='review'?state.mode:topicLabel(activeTopic());
- el('quick').innerHTML=`<button data-act="settings" class="context${state.level===3?' level3':''}"><b>CFA ${levelNames[state.level]}</b><span class="dot">·</span>${summary}</button>${btn(icon('slider',18)+'Settings','settings','adjust')}`;
+ el('quick').innerHTML=`<button data-act="settings" class="context${state.level===3?' level3':''}"><b>2027 · CFA ${levelNames[state.level]}</b><span class="dot">·</span>${summary}</button>${btn(icon('slider',18)+'Settings','settings','adjust')}`;
 }
 const score=r=>r.cards.filter(c=>c.graded&&c.pick===0).length;
 const sectionLabel=r=>r.title==='Practice'?'Question':r.title;
@@ -201,7 +234,7 @@ function question(r){
   <div class="progress"><label>${sectionLabel(r)} ${r.index+1} <span>of ${r.cards.length}</span></label>${track(r.index+1,r.cards.length)}
   ${tool('bookmark','bookmark',saved?'Remove bookmark':'Bookmark question',saved?'saved':'',23)}</div>
   <div class="prompt ${q.q.length>135?'long':''}">
-   <div class="tag">${icon('trend',18)}${topics[q.topic]}</div>
+   <div class="topic-line"><div class="tag">${icon('trend',18)}${topics[q.topic]}</div>${q.added27?btn('New in Finch','guide','new-card'):''}</div>
    <h1 id="question">${q.q}</h1>
   </div><div class="answers" role="group" aria-labelledby="question">
   ${c.order.map((val,i)=>{
@@ -310,6 +343,42 @@ function show(title,body,type=''){
  dialog.dataset.type=type;
  dialog.innerHTML=`<div class="dialog-title"><h2 id="dialog-title">${title}</h2><button class="close" aria-label="Close" data-act="close">${icon('close')}</button></div>${body}`;
  if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0;
+}
+function guide(){
+ const level=state.level;
+ const fromSettings=dialog.open&&dialog.dataset.type==='settings';
+ const questions=bank.filter(q=>q.level===level&&(!focused()||!pathKeys.includes(q.topic)||q.topic===pathway()));
+ const additions=questions.filter(q=>q.added27);
+ const conceptual=additions.filter(q=>!q.numeric).length;
+ const templates=new Set(additions.filter(q=>q.numeric).map(q=>q.family)).size;
+ const outlines=level<3?[level]:focused()?[pathway()]:pathKeys;
+ const summary=[
+   '',
+   'Practice simulations, AI and financial data, portfolio risk, company forecasts and equity research.',
+   'Work through model validation, accounting adjustments, valuation, credit risk and portfolio decisions.',
+   'Practice core decisions and apply them to '+(focused()?pathwayLabel():'the three Level III pathways')+'.'
+ ][level];
+ const rangeRows=Object.entries(blueprint[level]).map(([key,[low,high]])=>{
+   const name=key==='path'?(focused()?pathwayLabel():'Chosen pathway'):topics[key];
+   return `<tr><td>${name}</td><td>${low}–${high}%</td></tr>`;
+ }).join('');
+ const link=(href,name)=>`<a target="_blank" rel="noopener noreferrer" href="${href}">${name}</a>`;
+ const files='https://www.cfainstitute.org/sites/default/files/';
+ show('2027 · '+levelNames[level],`<div class="guide">
+ <p>${summary} Ethics cases cover Standards I–VII.</p>
+ <section class="testnote"><h3>${fmt(questions.length)} exercises${focused()?' including core':''}</h3>
+ <p>This edition adds ${conceptual} conceptual questions and ${fmt(additions.length-conceptual)} calculation variants from ${templates} templates.</p>
+ ${!needsPathway()&&page==='practice'?btn('Practice 2027 additions','practice27','smallbtn'):'<span class="mini">Choose 2027 additions under Topic in Practice or Tests.</span>'}</section>
+ <details><summary>2027 exam topic weights</summary>
+ <table aria-label="2027 exam topic weights"><tbody>${rangeRows}</tbody></table>
+ <p class="mini">New mixed rounds use targets within these ranges. Short sets round to whole questions. Topic drills, 2027 additions and review use their own question pools.</p>
+ </details>
+ <p class="mini">Finch offers independent multiple-choice practice for selected learning outcomes. ${level===1?'':level===2?'Questions are standalone drills for Level II concepts. ':'Level III written responses are outside this app. '}Use the official material for full exam preparation.</p>
+ <h3>CFA Institute resources</h3>
+ <div class="sources">${outlines.map(key=>link(files+curriculumLinks[key],(topics[key]||levelNames[level])+' outline')).join('')}
+ ${link(files+'curriculum-update-2027.pdf','2027 changes')}${link('https://www.cfainstitute.org/standards/professionals/code-ethics-standards','Ethics guidance')}</div>
+ </div>${btn(fromSettings?'Back to settings':'Done',fromSettings?'settings':'close')}`,'guide');
 }
 function mobile(){
  const html=settings('mobile-');
@@ -369,6 +438,8 @@ function run(act,val){
    render(true);return;
  case 'sound':state.sound=!state.sound;play('on');header();save();notice(state.sound?'Sound on':'Sound off');return;
  case 'stats':return showStats();
+ case 'guide':return guide();
+ case 'practice27':return change('topic','new27');
  case 'settings':return mobile();
  case 'edit':
     return show('Daily goal',`<p>How many questions do you want to answer each day?</p><form id="goalform"><label for="target" class="name">Questions per day</label><input id="target" type="number" required min="1" max="500" step="1" value="${state.daily}" inputmode="numeric"><button type="submit" class="action">Save goal</button></form>`);

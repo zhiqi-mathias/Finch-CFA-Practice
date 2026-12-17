@@ -1,9 +1,9 @@
 const levelNames=['','Level I','Level II','Level III'];
 const topics={
-  ethics:'Ethics',quant:'Quantitative Methods',econ:'Economics',report:'Financial Statement Analysis',
-  corp:'Corporate Issuers',equity:'Equity Investments',bond:'Fixed Income',deriv:'Derivatives',
-  alt:'Alternative Investments',port:'Portfolio Management',alloc:'Asset Allocation',build:'Portfolio Construction',
-  perf:'Performance Measurement',risk:'Derivatives & Risk Management',pm:'Portfolio Management',private:'Private Markets',wealth:'Private Wealth'
+  ethics:'Ethical and Professional Standards',quant:'Quantitative Methods',econ:'Economics',report:'Financial Statement Analysis',
+  corp:'Corporate Finance',equity:'Equities',bond:'Fixed Income',deriv:'Derivatives and Risk Management',
+  alt:'Alternative Investments',port:'Portfolio Construction',alloc:'Asset Allocation',build:'Portfolio Construction',
+  perf:'Performance Measurement',risk:'Derivatives and Risk Management',pm:'Portfolio Management',private:'Private Markets',wealth:'Private Wealth'
 };
 const topicKeys=[[],...Array(2).fill(Object.keys(topics).slice(0,10)),['alloc','build','perf','risk','ethics','pm','private','wealth']];
 const bank=[], byID=new Map();
