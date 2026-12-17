@@ -119,6 +119,28 @@ test('feedback survives a reload and a successful retry removes the mistake', ()
   assert.equal(resumed.today(), 2);
 });
 
+test('tapping Review again and relaunching retain the answer and originating list', () => {
+  const storage = new Map();
+  const app = start(storage);
+  const q = answer(app, false);
+  app.current().saved.push(q.id);
+  app.run('nav', 'review');
+  app.run('reviewType', 'saved');
+  app.run('reviewAll');
+  app.choose(1);
+  const round = app.session();
+  app.run('nav', 'review');
+  assert.equal(app.session(), round);
+  const next = start(storage);
+  const card = next.here(next.session());
+  assert.equal(card.id, q.id);
+  assert.equal(card.pick, card.order[1]);
+  assert.equal(card.graded, false);
+  next.run('exit');
+  assert.match(next.view(), /class="active" data-act="reviewType" data-value="saved"/);
+  assert.equal(next.today(), 1);
+});
+
 test('a completed test records its score and only retries incorrect answers', () => {
   const app = start();
   app.run('level', '3');
@@ -133,6 +155,9 @@ test('a completed test records its score and only retries incorrect answers', ()
   assert.ok(app.session().done);
   assert.equal(app.score(app.session()), 6);
   assert.equal(app.study().history[0].score, 6);
+  app.run('nav', 'tests');
+  assert.ok(app.session().done);
+  assert.equal(app.study().history.length, 1);
   app.run('retry');
   assert.equal(app.session().cards.length, 4);
   assert.ok(app.session().cards.every(c => app.current().missed.includes(c.id)));

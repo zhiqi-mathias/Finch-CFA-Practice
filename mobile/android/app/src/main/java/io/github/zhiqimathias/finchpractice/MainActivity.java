@@ -20,10 +20,12 @@ import android.widget.TextView;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
@@ -107,10 +109,16 @@ public final class MainActivity extends Activity {
         private final AtomicFile progress = new AtomicFile(new File(getNoBackupFilesDir(), "progress.json"));
         @JavascriptInterface public synchronized String read() {
             try {
-                if (!progress.getBaseFile().exists()) return "";
+                // openRead (via readFully) recovers an interrupted legacy
+                // write even if only the backup exists.
                 String text = new String(progress.readFully(), StandardCharsets.UTF_8);
                 new JSONObject(text).getJSONObject("levels");
                 return text;
+            } catch (FileNotFoundException e) {
+                File file = progress.getBaseFile();
+                if (file.exists() || new File(file.getPath() + ".bak").exists()
+                        || !file.getParentFile().canRead()) return null;
+                return "";
             } catch (Exception e) { return null; }
         }
 
@@ -119,10 +127,14 @@ public final class MainActivity extends Activity {
             FileOutputStream out = null;
             try {
                 new JSONObject(text).getJSONObject("levels");
+                byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+                if (bytes.length > 8 * 1024 * 1024) return false;
                 out = progress.startWrite();
-                out.write(text.getBytes(StandardCharsets.UTF_8));
+                out.write(bytes);
                 progress.finishWrite(out);
-                return true;
+                out = null;
+                // AtomicFile can log a failed rename without throwing.
+                return Arrays.equals(bytes, progress.readFully());
             } catch (Exception e) {
                 if (out != null) progress.failWrite(out);
                 return false;

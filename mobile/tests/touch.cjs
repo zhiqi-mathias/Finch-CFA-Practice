@@ -8,10 +8,11 @@ const out=path.resolve(__dirname,'../build/checks');
 fs.mkdirSync(out,{recursive:true});
 async function check(browser,width,height,scale,kind){
  const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:scale,
-    offline:true,isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'});
+    offline:true,isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce',timezoneId:'Asia/Dubai'});
  const errors=[];
  const phone=width<=850;
  const page=await context.newPage();
+ if(width===320)await page.clock.setFixedTime(new Date('2026-12-17T23:59:00+04:00'));
  page.setDefaultTimeout(4000);
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,180))});
@@ -91,19 +92,63 @@ async function check(browser,width,height,scale,kind){
    assert.equal(await page.locator('#calc-value').textContent(),'5');
    for(const k of ['AC','1','÷','0','='])await page.locator('[data-key="'+k+'"]').tap();
    assert.equal(await page.locator('#calc-value').textContent(),'Error');
+   for(const [keys,expected] of [
+      ['9√2','2'],['9√+2=','5'],['2+9√=','5'],['8×±2=','-16'],
+      ['1÷10000000=±.','0.'],['2+3=±7','7'],['1÷0=6','6']
+   ]){
+      for(const k of ['AC',...keys])await page.locator('[data-key="'+k+'"]').tap();
+      assert.equal(await page.locator('#calc-value').textContent(),expected,keys);
+   }
    for(const k of ['AC','2','.','9','÷','0','.','9','='])await page.locator('[data-key="'+k+'"]').tap();
    assert.equal(await page.locator('#calc-value').textContent(),'3.22222222222');
    await screenshot('calculator');await validate('calculator');
    await page.evaluate(()=>FinchDevice.back());await tap('calculator');
    assert.equal(await page.locator('#calc-value').textContent(),'3.22222222222');
    await tap('close');
-   await tap('stats');await tap('privacy');await validate('privacy');await tap('stats');await tap('reset');await tap('confirmReset');
+   await tap('stats');await tap('privacy');await validate('privacy');await tap('stats');await tap('reset');
+   await page.evaluate(()=>{window.simulateFull=true});
+   await tap('confirmReset');
+   await page.getByText('Couldn’t reset progress').waitFor();
+   await tap('close');
+   assert.equal(await page.evaluate(()=>xp()),80);
+   await page.reload();assert.equal(await page.evaluate(()=>xp()),80);
+   await tap('stats');await tap('reset');await tap('confirmReset');
+   await page.locator('dialog').waitFor({state:'hidden'});
    await page.reload();assert.equal(await page.evaluate(()=>xp()),0);
    await page.evaluate(()=>{window.simulateFull=true;run('bookmark')});
    assert.ok(await page.locator('#storage-warning').isVisible());
    await page.evaluate(()=>{window.simulateFull=false;run('bookmark')});
    assert.ok(await page.locator('#storage-warning').isHidden());
-   await validate('reset');console.log('Passed',kind,width,height);
+   await validate('reset');
+   if(width===320){
+     // A returning learner has a large score, large type, and leaves the
+     // progress dialog open while the phone is asleep across midnight.
+     await page.evaluate(()=>{
+       const p=current(),q=bank.find(q=>q.level===1&&q.numeric);
+       p.attempts=9000;p.correct=7890;
+       for(let i=0;i<101;i++)state.days[day(i)]=88;
+       p.practice.all=makeRound([q.id],'Practice','all');
+       render(true);
+     });
+     const session=await context.newCDPSession(page);
+     for(const w of [320,360,390])for(const standard of [16,21,24]){
+       await page.setViewportSize({width:w,height:680});
+       await session.send('Page.setFontSizes',{fontSizes:{standard}});
+       const fits=await page.evaluate(w=>document.documentElement.scrollWidth===w&&
+         [...document.querySelectorAll('#status button,.progress button')].every(b=>{
+           const box=b.getBoundingClientRect();
+           return box.left>=0&&box.right<=w;
+         }),w);
+       assert.ok(fits,'Clipped controls at width '+w+', font '+standard);
+     }
+     await tap('stats');
+     await page.clock.setFixedTime(new Date('2026-12-18T00:01:00+04:00'));
+     await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+     assert.deepEqual(await page.locator('.goalvalue strong').allTextContents(),['0','0']);
+     await tap('close');
+   }
+   assert.deepEqual(errors,[]);
+   console.log('Passed',kind,width,height);
  }catch(e){
    await page.screenshot({path:out+'/'+width+'-error.png'});console.error(width,errors,e.message);throw e;
  }finally{await context.close()}

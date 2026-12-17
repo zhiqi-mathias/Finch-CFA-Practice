@@ -26,11 +26,13 @@ The Swift app uses a nonpersistent WebKit data store. It loads the bundled docum
 
 Run `node test.cjs` at the repository root. Run `node mobile/bundle.cjs` again before testing changes. To run the offline touch suite, make `playwright-core` available to Node and set `CHROME` to the local Chrome executable. Run `node mobile/tests/touch.cjs`. Tests use isolated sessions, block networking, simulate each native bridge, and write preview screenshots under the ignored build directory.
 
-On macOS, run the Apple bridge checks from `mobile` with the following commands. This checks real WebKit and Swift file operations in a temporary directory. Also test the signed release on phones and tablets before submitting.
+Run `node mobile/tests/learner.cjs` for two longer sessions with the same Chrome dependency. This suite drives visible controls with taps and swipes, rotates the viewport and creates a new browser context on each launch. It keeps only the simulated native file between launches. To check the shipped document, extract `assets/finch.html` from the APK and set `FINCH_DOCUMENT` to that file’s absolute path. These sessions use Chromium for both storage adapters.
+
+On macOS, run the Apple bridge checks from `mobile` with the following commands. This checks real WebKit and Swift file operations in a temporary directory, including an interrupted test, damaged data and a failed reset. Also test the signed release on phones and tablets before submitting.
 
 ```sh
 swiftc -swift-version 5 ios/Finch/Progress.swift ios/Finch/StudyView.swift tests/WebKitSmoke.swift -o build/WebKitSmoke
 ./build/WebKitSmoke
 ```
 
-The Android unit test exercises the Java progress store in Robolectric. For publisher setup and the planned one-time purchase price, see [the release worksheet](store/RELEASE.md). No production signing material or paid binaries belong in the public repository.
+The Android tests use Robolectric to exercise the activity, bundled asset, WebView settings, back dispatch, recreation and private file storage. Robolectric simulates the Android framework and does not render the WebView. For publisher setup and the planned one-time purchase price, see [the release worksheet](store/RELEASE.md). No production signing material or paid binaries belong in the public repository.

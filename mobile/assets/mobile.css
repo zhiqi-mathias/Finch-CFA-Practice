@@ -6,7 +6,8 @@ nav{position:fixed;inset:auto 0 0;z-index:4;display:flex;align-items:stretch;hei
 nav button{flex:1;flex-direction:column;gap:2px;justify-content:center;font-size:.85rem;padding:5px}
 nav button svg{width:24px;height:24px}
 nav button.active:after{inset:0 30% auto;height:3px;border-radius:0 0 4px 4px}
-header .bar{height:60px;flex-wrap:nowrap}
+header .bar{height:auto;min-height:60px;flex-wrap:wrap;column-gap:8px}
+header .status{margin-left:auto}
 header .brand{height:auto}
 main{margin-top:14px}
 .hints{display:none}
@@ -14,6 +15,8 @@ main{margin-top:14px}
 .quick button,.seg button,.guess-toggle,.smallbtn{min-height:44px}
 #toast{bottom:86px}
 #storage-warning{position:fixed;left:0;right:0;bottom:66px;background:#802238;color:white;padding:8px 15px;font-size:.93rem;z-index:6}
+body:has(#storage-warning:not([hidden])){padding-bottom:160px}
+#storage-warning:not([hidden])~#toast{display:none}
 .privacy-link{width:100%;font-size:1rem;min-height:44px;margin-top:10px}
 dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:normal .9rem/1.5 system-ui}
 dialog{max-height:94dvh;overscroll-behavior:contain}
@@ -42,7 +45,8 @@ dialog p.calc-prompt{color:var(--ink);font-size:.96rem;max-height:24dvh;overflow
  main{gap:10px;width:94%;margin-bottom:8px}
  .primary{padding:13px 14px 20px;border-radius:20px}
  .panel .progress{gap:9px}
- .progress label{font-size:.84rem}
+ .progress label{font-size:.84rem;white-space:normal}
+ .progress .tool{flex-shrink:0}
  .prompt{margin-top:9px}
  .prompt h1,.prompt.long h1{margin:12px 0 16px}
  .status{gap:9px}
@@ -59,11 +63,16 @@ dialog p.calc-prompt{color:var(--ink);font-size:.96rem;max-height:24dvh;overflow
  .brand svg{width:30px}
  .status{gap:4px}
  .hstat{font-size:.85rem}
- .progress label span{display:none}
  .progress .track{display:none}
  .progress{justify-content:space-between}
  .calc-button{margin-left:auto}
  .seg button{font-size:.82rem}
+}
+@media(max-width:19em){
+ header .brand{font-size:0;gap:0}
+ header .brand svg{width:32px}
+ .progress .track{display:none}
+ .progress{justify-content:space-between}
 }
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}

@@ -8,7 +8,7 @@ struct WebKitSmoke {
         let app = NSApplication.shared
         app.setActivationPolicy(.prohibited)
         Task { @MainActor in
-            do { try await verify(); print("WebKit local progress, review and reset passed"); exit(0) }
+            do { try await verify(); print("WebKit passed offline startup, review, relaunch, failed reset, recovery and reset"); exit(0) }
             catch { print("Failure", error); exit(1) }
         }
         app.run()
@@ -21,18 +21,23 @@ struct WebKitSmoke {
         let page = try String(contentsOfFile: "build/www/finch.html", encoding: .utf8)
         let excluded = try store.directory.resourceValues(forKeys: [.isExcludedFromBackupKey])
         precondition(excluded.isExcludedFromBackup == true)
-        func ready(_ view: WKWebView) async throws {
+        func waitFor(_ view: WKWebView, _ condition: String) async throws {
             for _ in 0..<120 {
-                if (try? await view.evaluateJavaScript("document.getElementById('question') !== null")) as? Bool == true { return }
+                if (try? await view.evaluateJavaScript(condition)) as? Bool == true { return }
                 try await Task.sleep(nanoseconds: 100_000_000)
             }
-            throw NSError(domain: "Offline document did not load", code: 1)
+            throw NSError(domain: "Timed out waiting for " + condition, code: 1)
+        }
+        func ready(_ view: WKWebView) async throws {
+            try await waitFor(view, "document.getElementById('question') !== null")
         }
         func check(_ view: WKWebView, _ command: String) async throws {
             let ok = try await view.evaluateJavaScript(command)
             if ok as? Bool != true { throw NSError(domain: "Failed check " + command, code: 1) }
         }
         let first = StudyView(document: page, store: store)
+        precondition(!first.webView.configuration.websiteDataStore.isPersistent)
+        first.webView.frame = CGRect(x: 0, y: 0, width: 375, height: 667)
         try await ready(first.webView)
         try await check(first.webView, """
             run('level','frm2'); run('bookmark');
@@ -50,9 +55,65 @@ struct WebKitSmoke {
             state.level==='frm2' && xp()===10 && current().saved[0]===here(session()).id &&
             current().guessed[0]===here(session()).id && here(session()).graded
         """)
-        try await check(next.webView, "run('stats');run('reset');run('confirmReset'); xp()===0")
+        // Select an answer through the same controls a learner uses, then
+        // destroy the view before checking it. Only the private file survives.
+        try await check(next.webView, """
+            document.querySelector('nav [data-value=tests]').click();
+            document.querySelector('[data-act=size][data-value="10"]').click();
+            document.querySelector('[data-act=start]').click();
+            document.querySelectorAll('[data-act=pick]')[1].click();
+            document.querySelector('.answer.selected .key').textContent==='B'
+        """)
+        let prompt = try await next.webView.evaluateJavaScript("document.querySelector('#question').textContent") as? String
         try await Task.sleep(nanoseconds: 300_000_000)
         next.stop()
+        let resumed = StudyView(document: page, store: store)
+        try await ready(resumed.webView)
+        let question = try await resumed.webView.evaluateJavaScript("document.querySelector('#question').textContent") as? String
+        precondition(prompt != nil && question == prompt)
+        try await check(resumed.webView, """
+            document.querySelector('nav .active').textContent.includes('Tests') &&
+            document.querySelector('.answer.selected .key').textContent==='B' &&
+            document.querySelector('[data-act=advance]').textContent==='Check answer'
+        """)
+        // Cause a real filesystem write error in this disposable store.
+        let manager = FileManager.default
+        let backup = dir.appendingPathComponent("original")
+        try manager.moveItem(at: store.file, to: backup)
+        try manager.createDirectory(at: store.file, withIntermediateDirectories: false)
+        try Data("busy".utf8).write(to: store.file.appendingPathComponent("sentinel"))
+        let resetButtons = """
+            document.querySelector('#status [data-act=stats]').click();
+            document.querySelector('dialog [data-act=reset]').click();
+            document.querySelector('dialog [data-act=confirmReset]').click();
+            true
+        """
+        try await check(resumed.webView, resetButtons)
+        try await waitFor(resumed.webView, "document.querySelector('#dialog-title').textContent.includes('Couldn’t reset')")
+        try await check(resumed.webView, "xp()===10 && current().saved.length===1 && current().guessed.length===1")
+        resumed.stop()
+        try manager.removeItem(at: store.file)
+        // Opening damaged progress should never silently overwrite it.
+        let damaged = Data("{broken".utf8)
+        try damaged.write(to: store.file)
+        let recovery = StudyView(document: page, store: store)
+        try await ready(recovery.webView)
+        try await check(recovery.webView, """
+            document.querySelector('[data-act=bookmark]').click();
+            !document.getElementById('storage-warning').hidden
+        """)
+        try await Task.sleep(nanoseconds: 200_000_000)
+        let intact = try Data(contentsOf: store.file)
+        precondition(intact == damaged)
+        recovery.stop()
+        try manager.removeItem(at: store.file)
+        try manager.moveItem(at: backup, to: store.file)
+        let restored = StudyView(document: page, store: store)
+        try await ready(restored.webView)
+        try await check(restored.webView, "xp()===10 && current().saved.length===1 && current().guessed.length===1")
+        try await check(restored.webView, resetButtons)
+        try await waitFor(restored.webView, "xp()===0 && !document.querySelector('dialog[open]')")
+        restored.stop()
         let reset = StudyView(document: page, store: store)
         try await ready(reset.webView)
         try await check(reset.webView, "xp()===0 && !state.levels.frm2.guessed.length && !state.levels.frm2.saved.length")

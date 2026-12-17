@@ -134,6 +134,7 @@ function restoreRounds(src,dest,level,path,legacy,olderChoices){
  }
  dest.tests=read(src.tests);
  dest.review=read(src.review);
+ if(dest.review&&typeof src.review.list==='string'&&Object.hasOwn(reviewLists,src.review.list))dest.review.list=src.review.list;
  if(Array.isArray(src.history))for(const h of src.history){
    if(h&&topics.includes(h.topic)&&Number.isSafeInteger(h.score)&&Number.isSafeInteger(h.length)&&
       h.length>0&&h.score>=0&&h.score<=h.length&&typeof h.date==='string'&&/^[A-Za-z0-9 .,-]{1,30}$/.test(h.date)){
@@ -164,7 +165,7 @@ const reviewIds=kind=>current()[kind].filter(id=>{
  const q=byID.get(id);
  return q?.level===state.level&&allowed(q.topic);
 });
-const defaultReview=()=>Object.keys(reviewLists).find(key=>reviewIds(key).length)||'missed';
+const defaultReview=()=>study().review?.list||Object.keys(reviewLists).find(key=>reviewIds(key).length)||'missed';
 if(page==='review')reviewView=defaultReview();
 const today=()=>state.days[day()]||0;
 const xp=()=>Object.values(state.levels).reduce((sum,p)=>sum+p.correct*10,0);
@@ -463,7 +464,7 @@ function revealAnswer(){
  let box=document.querySelector('.feedback'),action=document.querySelector('[data-act="advance"]');
  if(!box||!action)return;
  let pos=action.getBoundingClientRect();
- const visibleHeight=innerHeight-(device?el('nav').offsetHeight:0);
+ const visibleHeight=innerHeight-(device?el('nav').offsetHeight+el('storage-warning').offsetHeight:0);
  if(pos.bottom>visibleHeight-20)window.scrollBy({top:Math.min(pos.bottom-visibleHeight+32,box.getBoundingClientRect().top-16),behavior:'instant'});
 }
 function toggleIn(list,id,include){
@@ -672,18 +673,33 @@ function showStats(){
  ${device?device.privacyButton():`<p class="mini">Progress is stored in this browser. Finch is an independent study tool with original questions and numerical variants.</p>
  <p class="mini">${refs.map(externalLink).join(' · ')}</p>
  <p class="mini"><a href="${repo}" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="${repo}/archive/${ref}.zip">Download Finch source (ZIP)</a> · MIT license</p>`}
- ${btn('Reset progress','reset','quiet')}`);
+ ${btn('Reset progress','reset','quiet')}`,'stats');
 }
 function saveDaily(){
  const input=el('target');if(!input.reportValidity())return;
  state.daily=input.valueAsNumber;dialog.close();render();notice('Daily goal updated');
 }
+async function resetProgress(){
+ const next=defaults();
+ if(device){
+   // Keep the current profile intact until the native atomic write succeeds.
+   dialog.dataset.type='resetting';
+   for(const button of dialog.querySelectorAll('button'))button.disabled=true;
+   if(!await device.write(JSON.stringify(next))){
+     return show('Couldn’t reset progress',`<p>Your current progress is still here. Check available storage and try again.</p>
+       ${btn('Keep my progress','close')}${btn('Try reset again','confirmReset','quiet')}`,'reset');
+   }
+ }
+ dialog.close();
+ state=next;page=state.tab;reviewView='missed';size=20;
+ persistent=true;render(true);
+ notice(persistent?'Progress reset.':'Reset for this visit only. Browser storage is unavailable.');
+}
 function run(act,val){
  const p=study();
  switch(act){
  case 'nav':
-   if(page===val&&page==='review'&&p.review)p.review=null;
-   if(page===val&&page==='tests'&&p.tests?.done)p.tests=null;
+   if(page===val)return render(true);
    page=val;
    if(page==='review')reviewView=defaultReview();
    render(true);return;
@@ -696,11 +712,7 @@ function run(act,val){
     ${btn('Keep my progress','close')}${btn('Reset all progress','confirmReset','quiet')}`,'reset');
  case 'confirmReset':
    if(!dialog.open||dialog.dataset.type!=='reset')return;
-   dialog.close();
-   state=defaults();page=state.tab;reviewView='missed';size=20;
-   persistent=true;render(true);
-   if(device)return device.resetStatus();
-   return notice(persistent?'Progress reset.':'Reset for this visit only. Browser storage is unavailable.');
+   return resetProgress();
  case 'guide':return guide();
  case 'practice27':return change('topic','new27');
  case 'settings':return mobile();
@@ -755,11 +767,13 @@ function run(act,val){
  case 'reviewOne':case 'reviewAll':{
    const items=reviewIds(reviewView);
    if(!items.length||(act==='reviewOne'&&!items.includes(val)))return;
-   p.review=makeRound(act==='reviewOne'?[val]:shuffle(items).slice(0,10),'Question','all');break;
+   p.review=makeRound(act==='reviewOne'?[val]:shuffle(items).slice(0,10),'Question','all');
+   p.review.list=reviewView;break;
  }
  case 'retry':{
    const r=session(),ids=r.cards.filter(c=>c.pick!==0).map(c=>c.id);
-   page='review';reviewView='missed';p.review=makeRound(ids,'Question',r.topic);break;
+   page='review';reviewView='missed';p.review=makeRound(ids,'Question',r.topic);
+   p.review.list=reviewView;break;
  }
  default:return;
  }
@@ -770,8 +784,9 @@ document.addEventListener('click',e=>{
  if(!button||button.disabled)return;
  run(button.dataset.act,button.dataset.value);
 });
+dialog.addEventListener('cancel',e=>{if(dialog.dataset.type==='resetting')e.preventDefault()});
 dialog.addEventListener('click',e=>{
- if(e.target!==dialog)return;
+ if(e.target!==dialog||dialog.dataset.type==='resetting')return;
  const b=dialog.getBoundingClientRect();
  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close();
 });
@@ -795,7 +810,12 @@ document.addEventListener('keydown',e=>{
 });
 let lastDay=day();
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&day()!==lastDay){lastDay=day();header();el('goal').innerHTML=goal()}
+ if(document.hidden||day()===lastDay)return;
+ lastDay=day();header();el('goal').innerHTML=goal();
+ if(dialog.open&&dialog.dataset.type==='stats'){
+   const scroll=dialog.scrollTop;
+   showStats();dialog.scrollTop=scroll;
+ }
 });
 el('brand').innerHTML=logo+'Finch';
 document.querySelector('[rel=icon]').href='data:image/svg+xml,'+encodeURIComponent(logo.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));

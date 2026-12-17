@@ -8,6 +8,10 @@ dependencies {
 android {
     namespace 'io.github.zhiqimathias.finchpractice'
     compileSdk 36
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
     defaultConfig {
         applicationId 'io.github.zhiqimathias.finchpractice'
         minSdk 28
@@ -16,6 +20,7 @@ android {
         versionName '1.0.0'
     }
     sourceSets.main.assets.srcDir '../../build/www'
+    testOptions.unitTests.includeAndroidResources = true
     def upload = System.getenv('FINCH_KEYSTORE')
     if (upload) {
         signingConfigs {
