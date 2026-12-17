@@ -1,0 +1,448 @@
+# Family and learning objective. Use the same name for the same task across topics.
+
+1bond0 price-yield
+1bond1 premium-to-par
+1bond2 zero-duration
+1bond3 put-right
+1bond4 clean-price
+1bond5 credit-spread
+
+1ethics0 act-on-mnpi
+1ethics1 issuer-gifts
+1ethics2 mosaic
+1ethics3 stricter-law
+1ethics4 order-priority
+1ethics5 referral-fee
+1ethics6 exam-disclosure
+1ethics7 cite-sources
+1ethics8 guaranteed-returns
+1ethics9 dissociation
+1ethics10 forecasts-vs-facts
+1ethics11 charter-reference
+
+1quant0 compound-mean
+1quant1 robust-center
+1quant2 type-one-error
+1quant3 sample-size-standard-error
+1quant4 zero-correlation
+
+1econ0 rate-hike
+1econ1 sales-elasticity
+1econ2 import-cost
+1econ3 perfect-competition
+1econ4 potential-output
+
+1report0 fifo-margin
+1report1 capex-classification
+1report2 receivables-cfo
+1report3 residual-depreciation
+1report4 depreciation-cfo
+
+1corp0 compare-npv
+1corp1 opportunity-cost
+1corp2 shorten-cash-cycle
+1corp3 interest-shield
+1corp4 agency-problem
+
+1equity0 liquidation-order
+1equity1 primary-market
+1equity2 buy-limit
+1equity3 semi-strong-efficiency
+1equity4 stock-split
+
+1deriv0 call-right
+1deriv1 producer-hedge
+1deriv2 margin-settlement
+1deriv3 protective-put
+1deriv4 floating-leg
+
+1alt0 capital-call
+1alt1 appraisal-lag
+1alt2 high-water-mark
+1alt3 contango
+1alt4 venture-capital
+
+1port0 diversify-company-risk
+1port1 interpret-beta
+1port2 diversification-correlation
+1port3 interpret-sharpe
+1port4 loss-aversion
+
+2equity0 residual-income-growth
+2equity1 financing-neutral-cash-flow
+2equity2 enterprise-multiple
+2equity3 justified-pe
+2equity4 gordon-validity
+
+2quant0 multicollinearity
+2quant1 robust-errors
+2quant2 overfitting
+2quant3 spurious-regression
+2quant4 logistic-regression
+
+2econ0 relative-ppp
+2econ1 covered-forward-direction
+2econ2 monetary-trilemma
+2econ3 diminishing-capital
+
+2report0 significant-influence
+2report1 associate-dividends
+2report2 translation-oci
+2report3 pension-discount
+2report4 revenue-quality
+
+2corp0 debt-distress
+2corp1 free-cash-agency
+2corp2 real-option
+2corp3 merger-synergies
+
+2bond0 callable-upside
+2bond1 variable-cash-duration
+2bond2 callable-oas-volatility
+2bond3 localized-duration
+2bond4 recovery-expected-loss
+
+2deriv0 forward-direction
+2deriv1 payer-swap-mtm
+2deriv2 delta-hedge
+2deriv3 put-vega
+
+2alt0 cap-rate-direction
+2alt1 database-survivorship
+2alt2 subscription-line
+2alt3 contango-roll
+
+2port0 tracking-error
+2port1 diversify-residuals
+2port2 independent-breadth
+2port3 interpret-var
+
+2ethics0 act-on-mnpi
+2ethics1 fair-allocation
+2ethics2 investigate-trader
+2ethics3 prior-employer-models
+2ethics4 issuer-research-fees
+2ethics5 order-priority
+2ethics6 competent-review
+2ethics7 soft-dollars
+2ethics8 service-tiers
+2ethics9 verify-model-data
+2ethics10 mandate-change
+
+3alloc0 surplus-risk
+3alloc1 shrink-forecasts
+3alloc2 black-litterman
+3alloc3 band-width
+3alloc4 labor-concentration
+3alloc5 tactical-tilt
+
+3build0 liquidity-stress
+3build1 pension-outflows
+3build2 index-sampling
+3build3 smooth-spending
+3build4 currency-matching
+3build5 execution-urgency
+
+3perf0 allocation-sign
+3perf1 time-weighted-return
+3perf2 style-benchmark
+3perf3 drawdown-definition
+3perf4 database-survivorship
+3perf5 interpret-information-ratio
+
+3risk0 currency-forward
+3risk1 swap-duration
+3risk2 collar
+3risk3 short-gamma
+3risk4 basis-risk
+3risk5 equitize-cash
+
+3pm0 horizon-immunization
+3pm1 convexity-preference
+3pm2 credit-underweight
+3pm3 barbell
+3pm4 active-share-vs-risk
+
+3private0 j-curve
+3private1 fund-waterfall
+3private2 secondary-sale
+3private3 project-volume
+3private4 maintenance-covenant
+
+3wealth0 founder-transition
+3wealth1 sequence-risk
+3wealth2 tax-location
+3wealth3 goal-buckets
+3wealth4 loss-capacity
+
+3ethics0 beneficiaries
+3ethics1 update-ips
+3ethics2 disclose-backtest
+3ethics3 employer-consent
+3ethics4 loyalty
+3ethics5 confidentiality
+3ethics6 avoid-conflict
+3ethics7 referral-fee
+3ethics8 team-dissent
+3ethics9 follow-mandate
+3ethics10 complete-track-record
+3ethics11 decline-supervision
+
+math1 future-value
+math2 present-value
+math3 cumulative-return
+math4 expected-return
+math5 fisher
+math6 elasticity
+math7 current-ratio
+math8 gross-margin
+math9 depreciation
+math10 after-tax-debt
+math11 cash-cycle
+math12 trailing-pe
+math13 holding-period-return
+math14 current-yield
+math15 zero-price
+math16 call-profit
+math17 put-payoff
+math18 direct-capitalization
+math19 capm
+math20 sharpe
+math21 gordon
+math22 residual-income
+math23 fcff
+math24 associate-balance
+math25 goodwill
+math26 slope-test
+math27 r-squared
+math28 covered-forward
+math29 buyer-gain
+math30 wacc
+math31 callable-effective-duration
+math32 expected-loss
+math33 spot-forward
+math34 forward-value
+math35 put-parity
+math36 reit-nav
+math37 fundamental-law
+math38 drift-weight
+math39 endowment-return
+math40 pension-surplus
+math41 liquidity-shortfall
+math42 implementation-shortfall
+math43 information-ratio
+math44 allocation-effect
+math45 drawdown
+math46 beta-hedge
+math47 home-return
+math48 bpv-hedge
+math49 duration-convexity
+math50 spread-loss
+math51 tvpi
+math52 buyout-equity
+math53 sale-proceeds
+math54 withdrawal-rate
+
+y27_1_quant_real inflation-premium
+y27_1_quant_geometric equal-gain-loss
+y27_1_quant_benchmark money-weighted
+y27_1_quant_index index-divisor
+y27_1_quant_tails negative-skew
+y27_1_quant_bayes bayes-inputs
+y27_1_quant_interval interval-width
+y27_1_quant_resample bootstrap
+y27_1_quant_history historical-coverage
+y27_1_quant_monte simulate-dependence
+y27_1_quant_modelrisk simulation-model-risk
+y27_1_quant_frontier efficient-frontier
+y27_1_quant_optimizer concentration-limit
+y27_1_quant_ols interpret-slope
+y27_1_quant_bigdata data-variety
+y27_1_quant_supervised supervised-classification
+y27_1_quant_ai clustering
+y27_1_quant_llm verify-llm
+y27_1_quant_leakage time-leakage
+
+y27_1_equity_vote voting-power
+y27_1_equity_return currency-translation
+y27_1_equity_value undervaluation
+y27_1_equity_ddm gordon-sensitivity
+y27_1_equity_peers enterprise-multiple
+y27_1_equity_forecast forecast-drivers
+y27_1_equity_margins gross-margin-pressure
+y27_1_equity_capital working-capital-cash
+y27_1_equity_pestle regulatory-cost
+y27_1_equity_porter supplier-power
+y27_1_equity_share market-share
+y27_1_equity_reports buy-side-audience
+y27_1_equity_initiation initiate-coverage
+y27_1_equity_short short-report
+y27_1_equity_factor value-factor
+
+y27_1_econ_cycle inventory-cycle
+y27_1_econ_fiscal automatic-stabilizer
+y27_1_econ_geopolitics geopolitical-scenarios
+y27_1_econ_trade tariff
+
+y27_1_corp_structure limited-liability
+y27_1_corp_claims risk-shifting
+y27_1_corp_model renewal-metric
+
+y27_1_report_notes statement-notes
+y27_1_report_revenue contract-liability
+y27_1_report_lease lease-leverage
+y27_1_report_tax deferred-tax
+y27_1_report_quality revenue-quality
+y27_1_report_model forecast-receivables
+
+y27_1_bond_amortize weighted-average-life
+y27_1_bond_issuance secondary-market
+y27_1_bond_repo repo
+y27_1_bond_sovereign sovereign-fx
+y27_1_bond_spread g-spread
+y27_1_bond_floater floater-price
+y27_1_bond_curve spot-discount
+y27_1_bond_convexity convexity-preference
+y27_1_bond_keyrate localized-duration
+y27_1_bond_coverage interest-coverage
+y27_1_bond_securitize bankruptcy-remoteness
+y27_1_bond_tranche subordination
+y27_1_bond_mbs prepayment
+
+y27_1_deriv_carry forward-carry
+y27_1_deriv_forward forward-direction
+y27_1_deriv_parity protective-put-parity
+y27_1_deriv_tree binomial-hedge
+
+y27_1_alt_digital custody
+
+y27_1_port_ips ips-liquidity
+y27_1_port_process execution-phase
+y27_1_port_budget risk-budget
+
+y27_2_quant_fit adjusted-r2
+y27_2_quant_interact interaction-slope
+y27_2_quant_arch arch
+y27_2_quant_validation training-only-preprocessing
+y27_2_quant_regularization lasso
+
+y27_2_econ_carry carry-trade
+y27_2_econ_growth total-factor-productivity
+
+y27_2_report_bank cet1-direction
+y27_2_report_options equity-compensation
+y27_2_report_integration acquisition-comparability
+
+y27_2_corp_buyback debt-funded-buyback
+y27_2_corp_esg esg-double-count
+y27_2_corp_capital project-discount
+y27_2_corp_spin spin-off
+
+y27_2_equity_cash fcfe-borrowing
+y27_2_equity_private marketability-discount
+y27_2_equity_residual zero-residual-income
+y27_2_equity_multiple normalize-pe
+
+y27_2_bond_tree tree-calibration
+y27_2_bond_cds cds-hedge
+y27_2_bond_conversion conversion-value
+
+y27_2_deriv_vega straddle-vega
+y27_2_deriv_par swap-par-rate
+
+y27_2_alt_reit reit-ffo
+y27_2_alt_hedge deal-break
+
+y27_2_port_etf etf-arbitrage
+y27_2_port_discount discount-rate-effect
+y27_2_port_backtest point-in-time-membership
+y27_2_port_stress joint-stress
+
+y27_3_alloc_forecast data-vintages
+y27_3_alloc_equilibrium decompose-equity-return
+y27_3_alloc_bands cash-rebalance
+
+y27_3_build_equity full-replication
+y27_3_build_ladder bond-ladder
+y27_3_build_fees asymmetric-fees
+y27_3_build_human human-capital
+y27_3_build_sovereign oil-stabilization
+
+y27_3_perf_attribution selection-sign
+y27_3_perf_selection team-turnover
+y27_3_perf_gips gips-firm
+
+y27_3_risk_straddle long-straddle
+y27_3_risk_currency currency-put
+
+y27_3_pm_lending securities-lending
+y27_3_pm_active sector-neutrality
+y27_3_pm_momentum momentum-reversal
+y27_3_pm_liability match-key-rates
+y27_3_pm_curve flattener
+y27_3_pm_participation participation-rate
+y27_3_pm_roll roll-down
+
+y27_3_private_structure fund-of-funds
+y27_3_private_diligence buyout-attribution
+y27_3_private_growth growth-equity
+y27_3_private_debt pik-interest
+y27_3_private_distress fulcrum-security
+y27_3_private_property tenant-renewal
+y27_3_private_project construction-risk
+
+y27_3_wealth_office family-office
+y27_3_wealth_governance family-governance
+y27_3_wealth_planning purchase-reserve
+y27_3_wealth_reporting funding-review
+y27_3_wealth_labor disability-insurance
+y27_3_wealth_residency migration-tax
+y27_3_wealth_legacy lifetime-gifts
+
+y27_1_ethics_trust duties-beyond-law
+y27_1_ethics_I competence
+y27_1_ethics_II false-orders
+y27_1_ethics_III suitability
+y27_1_ethics_IV employer-consent
+y27_1_ethics_V service-costs
+y27_1_ethics_VI conflict-reassignment
+y27_1_ethics_VII candidate-reference
+
+y27_2_ethics_I competence-vs-outcome
+y27_2_ethics_II wash-trades
+y27_2_ethics_III follow-mandate
+y27_2_ethics_IV employer-consent
+y27_2_ethics_V new-fee
+y27_2_ethics_VI referral-fee
+y27_2_ethics_VII exam-disclosure
+
+y27_3_ethics_I gain-expertise
+y27_3_ethics_II act-on-mnpi
+y27_3_ethics_III fair-allocation
+y27_3_ethics_IV investigate-controls
+y27_3_ethics_V service-costs
+y27_3_ethics_VI disclose-conflict
+y27_3_ethics_VII guarantee-by-charter
+y27_3_ethics_manager asset-manager-code
+
+math55 minimum-variance-weight
+math56 volatility
+math57 regression-prediction
+math58 bayes
+math59 index-return
+math60 cross-rate
+math61 probability-weighted-value
+math62 preferred-perpetuity
+math63 two-factor
+math64 operating-profit
+math65 gordon-from-current-dividend
+math66 call-parity
+math67 ar-mean
+math68 cet1
+math69 fcfe
+math70 parametric-var
+math71 selection-effect
+math72 hedge-fraction
+math73 active-share
+math74 dpi
+math75 gift-inflation

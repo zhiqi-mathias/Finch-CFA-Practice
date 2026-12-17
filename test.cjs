@@ -9,7 +9,10 @@ const source = name => readFileSync(join(__dirname, name), 'utf8');
 const scripts = Array.from(source('index.html').matchAll(/<script src="([^"]+)"/g),
   ([, name]) => new vm.Script(source(name), { filename: name }));
 
-function start(storage = new Map()) {
+function start(storage = new Map(), revision = '') {
+  let seed = 1234;
+  const math = Object.create(Math);
+  math.random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2**32;
   const elements = new Map();
   const stub = () => ({
     dataset: {}, showModal() { this.open = true; }, close() { this.open = false; },
@@ -17,8 +20,9 @@ function start(storage = new Map()) {
     getBoundingClientRect: () => ({ bottom: 100 })
   });
   const context = vm.createContext({
+    Math: math,
     document: {
-      addEventListener() {}, querySelector: stub, querySelectorAll: () => [],
+      addEventListener() {}, querySelector: sel => sel.startsWith('meta[') ? { content: revision } : stub(), querySelectorAll: () => [],
       getElementById(id) {
         if (!elements.has(id)) elements.set(id, stub());
         return elements.get(id);
@@ -26,12 +30,12 @@ function start(storage = new Map()) {
     },
     window: { scrollTo() {} }, innerHeight: 900,
     localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
-    setTimeout, clearTimeout
+    setTimeout() {}, clearTimeout() {}
   });
   for (const script of scripts) script.runInContext(context);
   return vm.runInContext(`({
-    bank, topicKeys, state, session, current, pool, draw, here, choose, advance, run,
-    score, xp, today, byID, study, change, settings, pathway, reviewIds,
+    bank, topicKeys, get state(){return state}, session, current, pool, draw, here, choose, advance, run,
+    makeRound, concepts, cases27, restore, pathKeys, score, xp, today, byID, study, change, settings, pathway, reviewIds,
     blueprint, mixCounts, topicLabel, modal: () => dialog.innerHTML,
     view: () => el('workspace').innerHTML
   })`, context);
@@ -41,7 +45,6 @@ test('questions have three different choices and two explanations', () => {
   const { bank, byID } = start();
   assert.equal(byID.size, bank.length);
   assert.equal(new Set(bank.map(q => q.q)).size, bank.length);
-  assert.equal(bank.length, 3914);
   const templates = new Map();
   for (const q of bank) {
     assert.equal(q.choices.length, 3, q.id);
@@ -54,7 +57,10 @@ test('questions have three different choices and two explanations', () => {
       templates.set(q.family, 1 + (templates.get(q.family) || 0));
     }
   }
-  for (const [id, count] of templates) assert.equal(count, 48, id);
+  const sizes = new Set(templates.values());
+  if (sizes.size === 1) {
+    assert.ok(source('README.md').includes(`${templates.size} templates with ${[...sizes][0]} input combinations each`));
+  }
 });
 
 test('practice rounds and tests respect topic, level and available questions', () => {
@@ -234,14 +240,21 @@ test('pre-pathway Level III progress remains accessible through All pathways', (
 
 test('2027 inventory, current topic names and seven Ethics groups at all three levels', () => {
   const app = start();
-  const inventory = [[134, 1536, 652], [87, 1008, 228], [93, 1056, 282]];
   const cases = app.bank.filter(q => q.added27);
-  assert.equal(cases.length, 1162);
-  assert.equal(new Set(cases.filter(q => q.numeric).map(q => q.family)).size, 21);
+  const count = n => n.toLocaleString('en-US');
+  const calc = cases.filter(q => q.numeric);
+  const templates = new Set(calc.map(q => q.family)).size;
+  const readme = source('README.md');
+  assert.ok(readme.includes(`${count(cases.length-calc.length)} conceptual questions and ${count(calc.length)} calculation variants from ${templates} new templates`));
+  for (const level of [1,2,3,null]) {
+    const items = app.bank.filter(q => !level || q.level===level);
+    const concepts = items.filter(q => !q.numeric).length;
+    const label = level ? 'I'.repeat(level) : 'All';
+    const row = [label, count(concepts), count(items.length-concepts), count(items.length)].join(' | ');
+    assert.ok(readme.replaceAll('**','').includes(`| ${row} |`), 'Update question totals for '+label);
+  }
   for (const level of [1,2,3]) {
     const items = app.bank.filter(q => q.level === level);
-    assert.deepEqual([items.filter(q => !q.numeric).length, items.filter(q => q.numeric).length,
-      items.filter(q => q.added27).length], inventory[level-1]);
     for (const group of ['I','II','III','IV','V','VI','VII']) {
       const q = app.byID.get(`y27_${level}_ethics_${group}-0`);
       assert.ok(q && q.full.includes(`Standard ${group}(`), q?.id);
@@ -297,7 +310,7 @@ test('the 2027 guide, focused round, test and review respect the chosen pathway'
     assert.match(app.modal(), /2027 exam topic weights/);
     assert.match(app.modal(), /www.cfainstitute.org/);
     if(level===3){
-      assert.match(app.modal(), /837 exercises including core/);
+      assert.ok(app.modal().includes(`${app.pool().length.toLocaleString('en-US')} exercises including core`));
       assert.match(app.modal(), /private-markets-pathway/);
       assert.doesNotMatch(app.modal(), /private-wealth-pathway/);
     }
@@ -326,36 +339,5 @@ test('the 2027 guide, focused round, test and review respect the chosen pathway'
   }
 });
 
-test('recalculate the correct answer for every new numeric prompt from its displayed inputs', () => {
-  const formulas = {
-    55: (x,y)=>100/(1+(x/y)**2),
-    56: (w,x,y,r)=>Math.sqrt((w*x)**2+((100-w)*y)**2+2*r*w*x*(100-w)*y)/100,
-    57: (a,b,x)=>a+b*x,
-    58: (x,y,s,f)=>100/(1+(y*f)/(x*s)),
-    59: (w,x,y)=>y+(x-y)*w/100,
-    60: (x,y)=>x*y,
-    61: (x,y,p)=>y+(x-y)*p/100,
-    62: (rf,p,b)=>rf+p*b,
-    63: (rf,p,q,b,d)=>rf+p*b+q*d,
-    64: (x,g,m)=>x*m/100*(1+g/100),
-    65: (d,g,r)=>d*(1+g/100)/((r-g)/100),
-    66: (s,p,pv)=>p+s-pv,
-    67: (_,a,b)=>a/(1-b),
-    68: (x,_,a,b)=>100*x/(a+b),
-    69: (x,i,t,d)=>x+d-i+i*t/100,
-    70: (m,s,k)=>k*s-m,
-    71: (w,x,y)=>w*(x-y),
-    72: (x,y,z)=>100*(y+z)/x,
-    73: (p,s,f)=>(s+f)*100/p,
-    74: (x,y)=>y/x,
-    75: (t,x,r)=>x*(1+r/100)**t
-  };
-  const added=start().bank.filter(q=>q.numeric && q.added27);
-  assert.equal(added.length,1008);
-  for(const q of added){
-    const inputs=q.q.match(/\d+(?:\.\d+)?/g).map(Number);
-    const expected=formulas[q.family.slice(4)](...inputs);
-    const actual=parseFloat(q.choices[0].replace(/[$,]/g,''));
-    assert.ok(Math.abs(expected-actual)<=.00500001,`${q.id} ${expected} vs ${actual}`);
-  }
-});
+
+require('./quality.cjs')(start, source);

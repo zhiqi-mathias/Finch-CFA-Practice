@@ -6,10 +6,7 @@ const fmt=n=>n.toLocaleString('en-US');
 const day=(ago=0)=>{let d=new Date();d.setDate(d.getDate()-ago);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
 const rounds=()=>({topic:'all',practice:{},tests:null,review:null,history:[]});
 const profile=()=>({...rounds(),missed:[],saved:[],seen:{},attempts:0,correct:0});
-const defaults=()=>({level:1,mode:'Standard',daily:20,days:{},sound:true,tab:'practice',levels:[null,profile(),profile(),profile()]});
-let state=defaults(),persistent=true;
-try{const prior=JSON.parse(localStorage.getItem(saveKey));if(prior?.levels)state=prior}catch{}
-let page=state.tab,reviewView='missed',size=20,noticeTimer,audioCtx;
+const defaults=()=>({version:2,level:1,mode:'Standard',daily:20,days:{},sound:true,tab:'practice',levels:[null,profile(),profile(),profile()]});
 const current=()=>state.levels[state.level];
 const pathways={
  pm:['trend','Bond strategies, credit risk and active equity'],
@@ -17,6 +14,114 @@ const pathways={
  wealth:['star','Retirement, taxes and household goals']
 };
 const pathKeys=Object.keys(pathways);
+// Retired exercises point to the surviving treatment of the same skill for
+// bookmarks and mistakes. Never apply an old grade to replacement material.
+const redirects=new Map(Object.entries({
+ y27_1_quant_precision:'1quant3',y27_1_ethics_II:'1ethics0',
+ y27_2_econ_ppp:'2econ0',y27_2_bond_oas:'2bond2',y27_2_deriv_swap:'2deriv1',
+ y27_3_build_liquidity:'3build0',y27_3_pm_index:'3build2',
+ y27_3_pm_execution:'3build5',y27_3_pm_endowment:'3build0',
+ math62:'math19',math73:'math42'
+}));
+// Unanswered slots in an older round may use the new task in the same pool.
+const replacements=new Map(Object.entries({
+ y27_1_quant_precision:'y27_1_quant_modelrisk',y27_2_econ_ppp:'y27_2_econ_carry',
+ y27_2_bond_oas:'y27_2_bond_conversion',y27_2_deriv_swap:'y27_2_deriv_par',
+ y27_3_build_liquidity:'y27_3_build_fees',y27_3_pm_index:'y27_3_pm_lending',
+ y27_3_pm_execution:'y27_3_pm_participation',y27_3_pm_endowment:'y27_3_pm_roll'
+}));
+function migratedId(id){
+ if(typeof id!=='string')return null;
+ const [family,variant]=id.split('-');
+ return redirects.has(family)?redirects.get(family)+'-'+variant:id;
+}
+function restore(prior){
+ const data=defaults();
+ if(!prior?.levels)return data;
+ const legacy=!prior.version||prior.version===1;
+ const natural=n=>Number.isSafeInteger(n)&&n>=0;
+ if([1,2,3].includes(prior.level))data.level=prior.level;
+ if(['Standard','Simple'].includes(prior.mode))data.mode=prior.mode;
+ if(['practice','tests','review'].includes(prior.tab))data.tab=prior.tab;
+ if(natural(prior.daily)&&prior.daily>=1&&prior.daily<=500)data.daily=prior.daily;
+ if(typeof prior.sound==='boolean')data.sound=prior.sound;
+ for(const [date,n] of Object.entries(prior.days??{})){
+   if(/^\d{4}-(?:[1-9]|1[0-2])-(?:[1-9]|[12]\d|3[01])$/.test(date)&&natural(n))data.days[date]=n;
+ }
+ for(const level of [1,2,3]){
+   const src=prior.levels[level],dest=data.levels[level];
+   if(!src)continue;
+   const valid=id=>byID.get(id)?.level===level;
+   if(natural(src.attempts))dest.attempts=src.attempts;
+   if(natural(src.correct))dest.correct=Math.min(dest.attempts,src.correct);
+   for(const key of ['saved','missed']){
+     if(Array.isArray(src[key]))dest[key]=[...new Set(src[key].map(id=>legacy?migratedId(id):id).filter(valid))];
+   }
+   for(const [id,time] of Object.entries(src.seen??{})){
+     if(valid(id)&&natural(time)&&(!legacy||migratedId(id)===id))dest.seen[id]=time;
+   }
+   restoreRounds(src,dest,level,'',legacy);
+   if(level===3){
+     if([...pathKeys,'all'].includes(src.pathway))dest.pathway=src.pathway;
+     dest.paths={};
+     for(const path of pathKeys){
+       if(src.paths?.[path]||path===dest.pathway){
+         dest.paths[path]=rounds();
+         restoreRounds(src.paths?.[path]??{},dest.paths[path],level,path,legacy);
+       }
+     }
+   }
+ }
+ return data;
+}
+function restoreRounds(src,dest,level,path,legacy){
+ const allowed=t=>!path||!pathKeys.includes(t)||t===path;
+ const topics=['all','new27',...topicKeys[level].filter(allowed)];
+ if(path)topics.push('core');
+ if(topics.includes(src.topic))dest.topic=src.topic;
+ function read(round,practiceTopic){
+   if(!topics.includes(round?.topic)||!Array.isArray(round.cards)||!Number.isInteger(round.index)||
+      round.index<0||round.index>=round.cards.length||typeof round.done!=='boolean'||
+      (round.done&&round.index!==round.cards.length-1)||(practiceTopic&&practiceTopic!==round.topic))return null;
+   const cards=[],used=new Set();
+   for(const c of round.cards){
+     if(typeof c?.id!=='string')return null;
+     const id=legacy?c.id.replace(/^(.+)(?=-\d+$)/,family=>replacements.get(family)??family):c.id;
+     const q=byID.get(id),i=cards.length,t=round.topic;
+     if(!q||q.level!==level||!allowed(q.topic)||used.has(q.id)||
+        !(t==='all'||t===q.topic||(t==='core'&&!pathKeys.includes(q.topic))||(t==='new27'&&q.added27)))return null;
+     if(!Array.isArray(c.order)||c.order.length!==q.choices.length||!q.choices.every((_,k)=>c.order.includes(k))||
+        (c.pick!==null&&!c.order.includes(c.pick))||typeof c.graded!=='boolean'||
+        (c.graded&&c.pick===null)||((i<round.index||round.done)&&!c.graded)||
+        (i>round.index&&(c.graded||c.pick!==null)))return null;
+     const changed=legacy&&(id!==c.id||migratedId(q.id)!==q.id||q.family==='math31');
+     if(changed&&c.graded)return null;
+     const pick=changed?null:c.pick;
+     const order=legacy&&pick===null?shuffle(c.order):c.order;
+     const card={id:q.id,order,pick,graded:c.graded};
+     if(q.numeric&&pick!==null&&(legacy||c.original===true))card.original=true;
+     cards.push(card);used.add(q.id);
+   }
+   return {cards,title:practiceTopic?'Practice':'Question',topic:round.topic,index:round.index,done:round.done};
+ }
+ for(const t of topics){
+   const round=read(src.practice?.[t],t);
+   if(round)dest.practice[t]=round;
+ }
+ dest.tests=read(src.tests);
+ dest.review=read(src.review);
+ if(Array.isArray(src.history))for(const h of src.history){
+   if(h&&topics.includes(h.topic)&&Number.isSafeInteger(h.score)&&Number.isSafeInteger(h.length)&&
+      h.length>0&&h.score>=0&&h.score<=h.length&&typeof h.date==='string'&&/^[A-Za-z0-9 .,-]{1,30}$/.test(h.date)){
+     dest.history.push({score:h.score,length:h.length,topic:h.topic,date:h.date});
+   }
+ }
+}
+let state=defaults(),persistent=true,noticeTimer,audioCtx;
+let stored;
+try{stored=localStorage.getItem(saveKey)}catch{persistent=false;notice('Progress will last for this visit only.')}
+if(stored)try{state=restore(JSON.parse(stored))}catch{notice('Could not read saved progress. Starting a new session.')}
+let page=state.tab,reviewView='missed',size=20;
 const pathway=()=>state.level===3?current().pathway:'';
 const needsPathway=()=>state.level===3&&!pathway();
 const focused=()=>pathKeys.includes(pathway());
@@ -41,6 +146,7 @@ const xp=()=>state.levels.slice(1).reduce((sum,p)=>sum+p.correct*10,0);
 function streak(){let i=today()?0:1,days=0;while(state.days[day(i++)])days++;return days}
 function save(){
   state.tab=page;
+  if(!persistent)return;
   try{localStorage.setItem(saveKey,JSON.stringify(state))}
   catch{if(persistent){persistent=false;notice('Progress will last for this visit only.')}}
 }
@@ -152,12 +258,7 @@ function sample(n,available,firstId=null){
 function makeRound(ids,title,topic){
  const cards=ids.map(id=>{
    const q=byID.get(id);
-   let order=shuffle([0,1,2]);
-   if(q.numeric){
-      const number=k=>parseFloat(q.choices[k].replaceAll(',','').replace('−','-').replace('$',''));
-      order.sort((a,b)=>number(a)-number(b));
-   }
-   if(id==='1bond0-0'&&current().attempts===0)order=[1,0,2];
+   const order=shuffle(q.choices.map((_,index)=>index));
    return {id,order,pick:null,graded:false};
  });
  return {cards,title,topic,index:0,done:false};
@@ -224,6 +325,7 @@ const score=r=>r.cards.filter(c=>c.graded&&c.pick===0).length;
 const sectionLabel=r=>r.title==='Practice'?'Question':r.title;
 function question(r){
  let c=here(r),q=byID.get(c.id),saved=current().saved.includes(c.id),good=c.pick===0,graded=c.graded;
+ const choices=c.original?originalChoices.get(c.id):q.choices;
  let feedback='';
  if(graded){
   feedback=good?`<div class="feedback ok lined" role="status"><h2>${icon('check',23)}Correct!</h2><div class="bonus">${icon('bolt')}+10 XP</div></div>`:
@@ -240,7 +342,7 @@ function question(r){
   ${c.order.map((val,i)=>{
     const picked=c.pick===val,kind=graded?(val===0?'right':picked?'wrong':''):picked?'selected':'';
     return `<button data-act="pick" data-value="${i}" class="answer ${kind}" ${graded?'disabled':''} aria-pressed="${picked}">
-    <span class="key">${letters[i]}</span><span>${q.choices[val]}</span>${kind?`<span class="mark">${icon(kind==='wrong'?'close':'check',21)}</span>`:''}</button>`
+    <span class="key">${letters[i]}</span><span>${choices[val]}</span>${kind?`<span class="mark">${icon(kind==='wrong'?'close':'check',21)}</span>`:''}</button>`
   }).join('')}</div>${feedback}
   ${btn(graded?(r.index===r.cards.length-1?'See results':'Continue'):'Check answer','advance')}`;
 }
@@ -415,13 +517,17 @@ function change(act,val){
 }
 function showStats(){
  let p=current();
+ const repo='https://github.com/zhiqi-mathias/Finch-CFA-Practice';
+ const revision=document.querySelector('meta[name="finch-revision"]')?.content;
+ const ref=/^[0-9a-f]{40}$/.test(revision)?revision:'refs/heads/main';
  show('Your progress',`<div class="goal">${goal()}</div>
  <div class="lined"><h3>All levels</h3><strong>${fmt(xp())} XP</strong></div>
  <p>${streak()}-day streak. Answer a question each day to keep it going. Each correct answer earns 10 XP.</p>
  <h3>CFA ${levelNames[state.level]}</h3>${metrics([[fmt(p.attempts),'Attempts'],[fmt(p.correct),'Correct'],[p.attempts?Math.round(100*p.correct/p.attempts)+'%':'—','Accuracy']])}
  <p class="mini">Progress is stored in this browser. Questions are original study exercises with numerical variants. Finch is independent of CFA Institute.</p>
  <p class="mini"><a href="https://www.cfainstitute.org/programs/cfa-program/candidate-resources/level-${['','i','ii','iii'][state.level]}-exam" target="_blank" rel="noopener noreferrer">CFA Institute exam guide</a> · <a href="https://www.cfainstitute.org/standards/professionals/code-ethics-standards" target="_blank" rel="noopener noreferrer">Ethics standards</a></p>
- <p class="mini"><a href="https://finch-cfa-study.quick-badge-0539.chatgpt.site/finch-cfa-source.zip" download>Download Finch source (ZIP)</a> · MIT license</p>`);
+ <p class="mini"><a href="${repo}" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="${repo}/archive/${ref}.zip">Download Finch source (ZIP)</a> · MIT license</p>
+ ${btn('Reset progress','reset','quiet')}`);
 }
 function saveDaily(){
  const input=el('target');if(!input.reportValidity())return;
@@ -438,6 +544,15 @@ function run(act,val){
    render(true);return;
  case 'sound':state.sound=!state.sound;play('on');header();save();notice(state.sound?'Sound on':'Sound off');return;
  case 'stats':return showStats();
+ case 'reset':
+   return show('Reset all progress?',`<p>This permanently clears your scores, streak, open rounds, bookmarks, mistakes and settings across all levels and pathways in this browser.</p>
+    ${btn('Keep my progress','close')}${btn('Reset all progress','confirmReset','quiet')}`,'reset');
+ case 'confirmReset':
+   if(!dialog.open||dialog.dataset.type!=='reset')return;
+   dialog.close();
+   state=defaults();page=state.tab;reviewView='missed';size=20;
+   persistent=true;render(true);
+   return notice(persistent?'Progress reset.':'Reset for this visit only. Browser storage is unavailable.');
  case 'guide':return guide();
  case 'practice27':return change('topic','new27');
  case 'settings':return mobile();

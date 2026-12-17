@@ -5,18 +5,65 @@ function formatValue(n,unit){
   return n.toLocaleString('en-US',{minimumFractionDigits:unit===' contracts'?0:2,maximumFractionDigits:unit===' contracts'?0:2})+unit;
 }
 const stems=new Set(bank.map(z=>z.q));
+const originalChoices=new Map();
+const displayedNumber=text=>parseFloat(text.replaceAll(',','').replace('−','-').replace('$',''));
+
+// Keep the worked answer and prefer the template's own common mistakes.
+// If both mistakes are on the same side, nearby results from this same
+// exercise supply alternatives in identical units and precision.
+function varyRanks(cards,seed){
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const results=cards.map(card=>card.choices[0]);
+  const numbers=new Map(cards.flatMap(card=>card.choices.map(text=>[text,displayedNumber(text)])));
+  const counts=[0,0,0];
+  const plans=cards.map(card=>{
+    const [right,...mistakes]=card.choices;
+    const value=numbers.get(right);
+    const options=[...new Set([...mistakes,...results])].map(text=>({
+      text,delta:numbers.get(text)-value,authored:mistakes.includes(text)
+    })).filter(o=>o.delta);
+    const lower=options.filter(o=>o.delta<0),higher=options.filter(o=>o.delta>0);
+    const ranks=[0,1,2].filter(r=>lower.length>=r&&higher.length>=2-r);
+    return {card,lower,higher,ranks,tie:random()};
+  });
+  // Reserve feasible positions for boundary values before assigning flexible cases.
+  plans.sort((a,b)=>a.ranks.length-b.ranks.length||a.tie-b.tie);
+  for(const {card,lower,higher,ranks} of plans){
+    const min=Math.min(...ranks.map(r=>counts[r]));
+    const tied=ranks.filter(r=>counts[r]===min);
+    const rank=tied[Math.floor(random()*tied.length)];
+    counts[rank]++;
+    function take(options,n){
+      if(!n)return [];
+      const byDistance=(a,b)=>Math.abs(a.delta)-Math.abs(b.delta);
+      const picks=options.filter(o=>o.authored).sort(byDistance).slice(0,n);
+      const nearby=options.filter(o=>!o.authored).sort(byDistance);
+      while(picks.length<n){
+        const index=Math.floor(random()*Math.min(3,nearby.length));
+        picks.push(...nearby.splice(index,1));
+      }
+      return picks.map(o=>o.text);
+    }
+    const [right]=card.choices;
+    originalChoices.set(card.id,card.choices);
+    card.choices=[right,...take(lower,rank),...take(higher,2-rank)];
+  }
+}
 let serial=0;
 function drill(l,t,unit,create){
+  const cards=[];
   let count=0,family='math'+(++serial);
   for(let i=0;i<729&&count<48;i++){
     let j=(i*139+serial*53)%729;
     const [q,x,y,z,f,s]=create(j%9+1,Math.floor(j/9)%9+1,Math.floor(j/81)+1);
     if(stems.has(q))continue;
+    if(![x,y,z].every(Number.isFinite))throw Error('Invalid calculation in '+family);
     const values=[x,y,z].map(n=>formatValue(n,unit));
-    if(new Set(values).size!==3)continue;
+    if(new Set(values.map(displayedNumber)).size!==values.length)continue;
     stems.add(q);
-    item(l,t,family,count++,q,...values,f.replaceAll('#',()=>values[0]),s.replaceAll('#',()=>values[0]),true);
+    cards.push(item(l,t,family,count++,q,...values,f.replaceAll('#',()=>values[0]),s.replaceAll('#',()=>values[0]),true));
   }
+  varyRanks(cards,serial);
 }
 drill(1,'quant','$',(a,b,c)=>{
  let p=500*(a+1),r=b+2,n=c+1;
@@ -31,7 +78,7 @@ drill(1,'quant','$',(a,b,c)=>{
 drill(1,'quant','%',(a,b,c)=>{
  let x=10+a,y=b+1;
  return [`A fund gains ${x}% in year one and loses ${y}% in year two. What is its cumulative two-year return?`,x-y-x*y/100,x-y,(x-y)/2,
- `Multiply the growth factors, then subtract one. (1 + ${x}%) × (1 − ${y}%) − 1 = #. The second return applies to the larger balance.`,`Start with $100. After the gain you have $${100+x}. Take ${y}% off that new balance for an overall gain of #.`];
+ `Multiply the growth factors, then subtract one. (1 + ${x}%) × (1 − ${y}%) − 1 = #. The second return applies to the larger balance.`,`Start with $100. After the gain you have $${100+x}. Take ${y}% off that new balance for a two-year return of #.`];
 });
 drill(1,'quant','%',(a,b,c)=>{
  let p=10*a,x=b+9,y=c;
@@ -169,9 +216,10 @@ drill(2,'corp','%',(a,b,c)=>{
  `Weight equity cost and after-tax borrowing cost. ${e}% × ${r}% + ${d}% × ${i}% × 0.75 = #. The tax shield applies only to interest.`,`Cut the debt rate by a quarter for tax savings, then blend both rates using their weights. WACC is #.`];
 });
 drill(2,'bond',' years',(a,b,c)=>{
- let mv=100+a,lo=mv+b+2,hi=mv-c,s=.005;
- return [`A callable bond priced at ${mv} rises to ${lo} if the curve falls 50 bp and drops to ${hi} if it rises 50 bp. What is effective duration?`,(lo-hi)/(2*mv*s),(lo-hi)/(mv*s),(lo-mv)/(mv*s),
- `Effective duration = (price when rates fall − price when rates rise) ÷ (2 × initial price × yield shift). (${lo} − ${hi}) ÷ (2 × ${mv} × 0.005) gives #.`,`The gap between both prices is ${lo-hi} across a 1% rate span. Divide by ${mv} and by 0.01 to get #.`];
+ const mv=100+a/10,gain=0.2+0.08*b,s=.005;
+ const lo=+(mv+gain).toFixed(2),hi=+(mv-gain-0.45-0.08*c).toFixed(2);
+ return [`A callable bond priced at ${mv} is near its call price of 102. Its price rises to ${lo} if the curve falls 50 bp and drops to ${hi} if the curve rises 50 bp. What is effective duration?`,(lo-hi)/(2*mv*s),(lo-hi)/(mv*s),(lo-mv)/(mv*s),
+ `Effective duration = (price when rates fall − price when rates rise) ÷ (2 × initial price × yield shift). (${lo} − ${hi}) ÷ (2 × ${mv} × 0.005) gives #. Near the call price, refinancing limits the upside, so the gain is smaller than the loss for equal shifts.`,`The issuer can repay early, limiting the gain. Divide the price gap of ${(lo-hi).toFixed(2)} by ${mv} and by the full rate span of 0.01 to get #.`];
 });
 drill(2,'bond','$ million',(a,b,c)=>{
  let mv=100+a*20,p=b,rec=c*10;
@@ -251,7 +299,7 @@ drill(3,'risk',' contracts',(a,b,c)=>{
 drill(3,'risk','%',(a,b,c)=>{
  let r=a+5,fx=b;
  return [`A foreign portfolio gains ${r}% locally. The foreign currency depreciates ${fx}% against the home currency. What is the unhedged home-currency return?`,r-fx-r*fx/100,r-fx,r+fx+r*fx/100,
- `Multiply the local and currency growth factors. (1 + ${r}%) × (1 − ${fx}%) − 1 = #. The currency loss applies to the ending local portfolio.`,`First grow the investment by ${r}%. Then take ${fx}% off the entire result for the weaker currency. You earn #.`];
+ `Multiply the local and currency growth factors. (1 + ${r}%) × (1 − ${fx}%) − 1 = #. The currency loss applies to the ending local portfolio.`,`First grow the investment by ${r}%. Then take ${fx}% off the entire result for the weaker currency. Your home-currency return is #.`];
 });
 drill(3,'risk',' contracts',(a,b,c)=>{
  let pv=10000+a*1000,targ=b*1000,dur=50+c*5;
