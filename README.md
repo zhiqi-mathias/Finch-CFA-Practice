@@ -2,15 +2,21 @@
 
 [**Download the source from GitHub**](https://github.com/zhiqi-mathias/Finch-CFA-Practice/archive/refs/heads/main.zip) · [Browse the repository](https://github.com/zhiqi-mathias/Finch-CFA-Practice) · [Try the hosted demo](https://finch-cfa-study.quick-badge-0539.chatgpt.site/)
 
-Finch is a free, open-source study app. Choose **CFA**, **FRM**, **CAIA** or **CFP** in the exam switcher. Select a level or part where applicable, then answer ten multiple-choice questions. When you miss one, choose **Standard** for the reasoning and calculation or **Simple** for a short explanation in plain language. You can switch between them after checking your answer.
+Finch is a free, open-source study app. Choose **CFA**, **FRM**, **CAIA** or **CFP** in the exam switcher. Select a level or part where applicable, then answer ten multiple-choice questions. Choose **Standard** for the reasoning and calculation or **Simple** for a short explanation in plain language. You can switch between them after checking your answer.
 
 - **Practice** mixes topics or focuses on one subject. Finch remembers the last level or part you used in each program.
 - **Tests** offers untimed sets of up to 40 questions, with a score and a chance to retry mistakes.
-- **Review** collects missed questions and bookmarks. Answer a missed question correctly to clear it from the list.
+- **Review** separates mistakes, guesses and bookmarks. Answer a missed question correctly to clear it from Mistakes.
+
+### When you get an answer right
+
+Choose **Show explanation** to check your reasoning, or continue immediately. At the end of Practice, Tests or Review, choose **Review correct answers** to revisit the explanations. Use **Previous**, **Next** or the question selector to move between them.
+
+If you got lucky, choose **I guessed · Add to Review** in the explanation. Your score and XP stay the same. Open **Review → Guessed** to try those questions again. Each one stays there until you remove it from the list or its explanation, even if you get it right again. Bookmarks are independent.
 
 On a keyboard, press **A** through **C** for CFA, or **A** through **D** for the other programs. Press **Enter** to check your answer, then **Enter** again to continue. On a phone, switch exams above the question and open **Settings** to change the part, level, pathway, topic or explanations.
 
-Each exam, part or level has separate unfinished sessions, history, bookmarks, mistakes and accuracy. XP, the streak and the daily goal follow you across exams. The in-app guide shows practice counts, topic coverage and official study links.
+Each exam, part or level has separate unfinished sessions, history, bookmarks, guesses, mistakes and accuracy. XP, the streak and the daily goal follow you across exams. The in-app guide shows practice counts, topic coverage and official study links.
 
 ## Choose an exam
 

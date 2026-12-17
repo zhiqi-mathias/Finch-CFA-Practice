@@ -33,6 +33,7 @@ The tests require complete, unique objective assignments within a level. They al
 
 ## Verify a release
 
+- Check feedback for correct and incorrect answers. Explanations for correct answers must be optional, use the original answer order, and appear only after grading. Review both explanation modes and navigate a mixed-score result without changing attempts, test scores, history or XP. Verify that Guessed stays separate from Mistakes and Saved and respects exam and pathway boundaries.
 - Test first use, scoring, feedback, reload, review and switching pathways. Try old, incomplete, malformed and unavailable storage. Keep valid progress outside a damaged round. Check that canceling reset preserves data and confirming reset only changes Finch’s storage.
 - Keep GitHub as the source of downloads. For a hosted build, set `<meta name="finch-revision" content="FULL_COMMIT_SHA">` in the published HTML using the full 40-character commit ID. Check that **Your progress** links to that revision.
 - Compare distributed assets with the committed files, allowing for the revision tag in the hosted page and inlining in the offline build. Extract the source ZIP and run the tests there too. Try the offline and hosted builds before announcing a release.

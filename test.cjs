@@ -29,6 +29,9 @@ function start(storage = new Map(), revision = '') {
       }
     },
     keyPress: key => listeners.keydown({key,target:{matches:()=>false},preventDefault(){}}),
+    selectCorrect: index => listeners.change({target:{
+      matches: selector => selector==='[data-correct-index]', value:String(index)
+    }}),
     window: { scrollTo() {} }, innerHeight: 900,
     localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
     setTimeout() {}, clearTimeout() {}
@@ -37,7 +40,7 @@ function start(storage = new Map(), revision = '') {
   return vm.runInContext(`({
     bank, topicKeys, get state(){return state}, session, current, pool, draw, here, choose, advance, run,
     makeRound, concepts, cases27, restore, pathKeys, score, xp, today, byID, study, change, settings, pathway, reviewIds,
-    blueprint, mixCounts, topicLabel, modal: () => dialog.innerHTML, keyPress,
+    blueprint, mixCounts, topicLabel, modal: () => dialog.innerHTML, keyPress, selectCorrect, explaining,
     programOf, tracks, programs, trackIds, trackName, studyChecks, studyObjectives, studyCases,
     samplingTargets, isCfa, hints, element: id => el(id).innerHTML,
     view: () => el('workspace').innerHTML
@@ -545,5 +548,180 @@ test('published exercise counts agree with the generated questions in every new 
     const concepts=rows.filter(q=>!q.numeric).length;
     const values=[concepts,rows.length-concepts,rows.length].map(n=>n.toLocaleString('en-US'));
     assert.ok(readme.includes(`| ${label} | ${values.join(' | ')} |`),`Verify ${label} ${values.join(', ')}`);
+  }
+});
+
+function learningRecord(app) {
+  const {attempts,correct,missed,saved,seen}=app.current();
+  return JSON.stringify({attempts,correct,missed,saved,seen,days:app.state.days,
+    xp:app.xp(),round:app.session(),history:app.study().history});
+}
+
+test('correct explanations are optional, use the displayed letter and never regrade a card',()=>{
+  const app=start();
+  for(const id of app.trackIds){
+    app.run('level',id);
+    if(id===3)app.run('pathway','pm');
+    const card=app.here(app.session());
+    app.run('explain');
+    assert.ok(!app.explaining());
+    assert.doesNotMatch(app.view(),/Show explanation/);
+    const q=answer(app,true);
+    assert.match(app.view(),/Show explanation/);
+    assert.ok(!app.explaining());
+    const before=learningRecord(app);
+    app.run('explain');
+    assert.ok(app.explaining());
+    assert.ok(app.modal().includes(q.q)&&app.modal().includes(q.full),q.id);
+    assert.ok(app.modal().includes(`<b>${'ABCD'[card.order.indexOf(0)]}</b><span>${q.choices[0]}</span>`));
+    app.keyPress('Enter');
+    app.keyPress('B');
+    app.run('flip');
+    assert.ok(app.explaining()&&app.modal().includes(q.simple));
+    assert.equal(app.state.mode,'Simple');
+    app.run('guess',q.id);
+    assert.match(app.modal(),/In Review · Guessed/);
+    assert.deepEqual([...app.reviewIds('guessed')],[q.id]);
+    app.run('guess',q.id);
+    assert.equal(app.reviewIds('guessed').length,0);
+    app.run('flip');
+    app.run('close');
+    assert.equal(learningRecord(app),before);
+    app.advance();
+    const wrong=answer(app,false);
+    assert.ok(app.view().includes(wrong.full));
+    assert.doesNotMatch(app.view(),/Show explanation/);
+    app.run('explain');
+    app.run('guess',wrong.id);
+    assert.ok(!app.explaining());
+    assert.deepEqual([...app.current().missed],[wrong.id]);
+    assert.equal(app.current().guessed.length,0);
+  }
+});
+
+test('test results browse only correct answers, support jumps and isolate guessed cards from retry',()=>{
+  const storage=new Map();
+  let app=start(storage);
+  app.run('program','FRM');
+  app.run('nav','tests');
+  app.run('size',40);
+  app.run('start');
+  const questions=[];
+  for(let i=0;i<40;i++){
+    questions.push(answer(app,[1,7,39].includes(i)));
+    app.advance();
+  }
+  app=start(storage);
+  const record=learningRecord(app);
+  assert.match(app.view(),/Review correct answers \(3\)/);
+  assert.equal(app.study().history[0].score,3);
+  app.run('explain');
+  assert.ok(app.modal().includes(questions[1].full));
+  assert.match(app.modal(),/Question 2 · 1 of 3 correct/);
+  assert.doesNotMatch(app.modal(),/Question 1 ·/);
+  app.run('explain','1');
+  assert.ok(app.modal().includes(questions[7].full));
+  app.run('guess',questions[0].id);
+  assert.equal(app.current().guessed.length,0);
+  app.run('guess',questions[7].id);
+  app.selectCorrect(2);
+  assert.ok(app.modal().includes(questions[39].q));
+  assert.match(app.modal(),/Question 40 · 3 of 3 correct/);
+  app.run('explain',3);
+  assert.ok(app.modal().includes(questions[39].q));
+  app.run('explain',1);
+  assert.match(app.modal(),/In Review · Guessed/);
+  app.run('close');
+  assert.equal(learningRecord(app),record);
+  app.run('retry');
+  assert.equal(app.session().cards.length,37);
+  assert.ok(app.session().cards.every(c=>app.current().missed.includes(c.id)));
+  assert.deepEqual([...app.current().guessed],[questions[7].id]);
+});
+
+test('guesses survive reload and repeated correct answers until deliberately removed',()=>{
+  const storage=new Map();
+  let app=start(storage);
+  app.run('program','CFP');
+  app.run('bookmark');
+  const first=answer(app,true);
+  app.run('explain');
+  app.run('guess',first.id);
+  app.run('close');
+  app=start(storage);
+  assert.equal(app.xp(),10);
+  assert.equal(app.today(),1);
+  app.run('nav','review');
+  assert.match(app.view(),/data-value="guessed" aria-pressed="true"/);
+  assert.ok(app.view().includes(first.q));
+  app.run('reviewAll');
+  answer(app,true);
+  app.advance();
+  assert.match(app.view(),/Review correct answers \(1\)/);
+  app.run('explain');
+  assert.ok(app.modal().includes(first.full));
+  assert.match(app.modal(),/In Review · Guessed/);
+  assert.doesNotMatch(app.modal(),/data-correct-index/);
+  app.run('close');
+  app.run('again');
+  app.run('reviewType','guessed');
+  app.run('removeGuess',first.id);
+  assert.match(app.view(),/No guesses to review/);
+  assert.equal(app.current().guessed.length,0);
+  assert.equal(app.current().missed.length,0);
+  assert.deepEqual([...app.current().saved],[first.id]);
+  assert.equal(app.today(),2);
+  assert.equal(app.xp(),20);
+  assert.equal(start(storage).current().guessed.length,0);
+});
+
+test('guesses respect exam and Level III pathway filters, old saves and reset',()=>{
+  const storage=new Map();
+  const app=start(storage);
+  app.run('level',3);app.run('pathway','private');
+  const guessed=[];
+  for(const topic of ['core','private']){
+    app.change('topic',topic);
+    const q=answer(app,true);
+    app.run('explain');app.run('guess',q.id);app.run('close');
+    guessed.push(q.id);
+  }
+  app.run('pathway','wealth');app.run('nav','review');
+  assert.deepEqual([...app.reviewIds('guessed')],[guessed[0]]);
+  app.run('removeGuess',guessed[1]);
+  app.run('pathway','private');
+  assert.deepEqual([...app.reviewIds('guessed')],guessed);
+  app.run('program','CAIA');
+  assert.equal(app.reviewIds('guessed').length,0);
+  const saved=JSON.parse(storage.get('finch-cfa-v1'));
+  delete saved.levels.caia1.guessed;
+  saved.levels[3].guessed.push('missing',guessed[0],'1bond0-0');
+  const restored=app.restore(saved);
+  assert.equal(restored.levels.caia1.guessed.length,0);
+  assert.deepEqual([...restored.levels[3].guessed],guessed);
+  app.run('stats');app.run('reset');app.run('confirmReset');
+  assert.equal(start(storage).state.levels[3].guessed.length,0);
+});
+
+test('practice results handle all correct, all incorrect and an optional explanation round trip',()=>{
+  const app=start();
+  for(const right of [true,false]){
+    const r=app.session();
+    for(let i=0;i<r.cards.length;i++){
+      answer(app,right);app.advance();
+    }
+    const record=learningRecord(app);
+    assert.equal(app.view().includes('Review correct answers'),right);
+    app.run('explain');
+    assert.equal(!!app.explaining(),right);
+    if(right){
+      app.selectCorrect(r.cards.length-1);
+      const id=r.cards.at(-1).id;
+      app.run('guess',id);
+      assert.deepEqual([...app.current().guessed],[id]);
+      app.run('close');
+    }
+    assert.equal(learningRecord(app),record);
+    app.run('again');
   }
 });

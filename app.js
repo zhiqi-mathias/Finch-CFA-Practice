@@ -5,7 +5,12 @@ const capitalize=s=>s[0].toUpperCase()+s.slice(1);
 const fmt=n=>n.toLocaleString('en-US');
 const day=(ago=0)=>{let d=new Date();d.setDate(d.getDate()-ago);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
 const rounds=()=>({topic:'all',practice:{},tests:null,review:null,history:[]});
-const profile=()=>({...rounds(),missed:[],saved:[],seen:{},attempts:0,correct:0});
+const reviewLists={
+ missed:{label:'Mistakes',empty:'No mistakes to review',hint:'Any question you miss stays here until you answer it correctly.'},
+ guessed:{label:'Guessed',empty:'No guesses to review',hint:'After a correct answer, open Show explanation and choose “I guessed” to practice it again.'},
+ saved:{label:'Saved',empty:'No saved questions yet',hint:'Use the bookmark on a question to save it here.'}
+};
+const profile=()=>({...rounds(),missed:[],guessed:[],saved:[],seen:{},attempts:0,correct:0});
 const defaults=()=>({
   version:3,level:1,mode:'Standard',daily:20,days:{},sound:true,tab:'practice',
   levels:Object.fromEntries(trackIds.map(id=>[id,profile()])),
@@ -62,7 +67,7 @@ function restore(prior){
    const valid=id=>byID.get(id)?.level===level;
    if(natural(src.attempts))dest.attempts=src.attempts;
    if(natural(src.correct))dest.correct=Math.min(dest.attempts,src.correct);
-   for(const key of ['saved','missed']){
+   for(const key of Object.keys(reviewLists)){
      if(Array.isArray(src[key]))dest[key]=[...new Set(src[key].map(id=>legacy?migratedId(id):id).filter(valid))];
    }
    for(const [id,time] of Object.entries(src.seen??{})){
@@ -133,7 +138,7 @@ let page=state.tab,reviewView='missed',size=20;
 const pathway=()=>state.level===3?current().pathway:'';
 const needsPathway=()=>state.level===3&&!pathway();
 const focused=()=>pathKeys.includes(pathway());
-// Keep existing Level III rounds under All pathways. XP, mistakes and saves stay level-wide.
+// Keep existing Level III rounds under All pathways. Review lists stay level-wide.
 const study=()=>focused()?current().paths[pathway()]:current();
 const activeTopic=()=>page==='tests'&&study().tests?study().tests.topic:study().topic;
 const pathwayLabel=()=>topics[pathway()]||'All pathways';
@@ -148,7 +153,8 @@ const reviewIds=kind=>current()[kind].filter(id=>{
  const q=byID.get(id);
  return q?.level===state.level&&allowed(q.topic);
 });
-const defaultReview=()=>reviewIds('missed').length||!reviewIds('saved').length?'missed':'saved';
+const defaultReview=()=>Object.keys(reviewLists).find(key=>reviewIds(key).length)||'missed';
+if(page==='review')reviewView=defaultReview();
 const today=()=>state.days[day()]||0;
 const xp=()=>Object.values(state.levels).reduce((sum,p)=>sum+p.correct*10,0);
 function streak(){let i=today()?0:1,days=0;while(state.days[day(i++)])days++;return days}
@@ -287,7 +293,7 @@ function session(){
 }
 const here=r=>r?.cards[r.index];
 const btn=(text,action,cls='action',val='')=>`<button class="${cls}" data-act="${action}" data-value="${val}">${text}</button>`;
-const tool=(name,act,label,cls='',sz=22)=>`<button class="tool ${cls}" title="${label}" aria-label="${label}" data-act="${act}">${icon(name,sz)}</button>`;
+const tool=(name,act,label,cls='',sz=22,val='')=>`<button class="tool ${cls}" title="${label}" aria-label="${label}" data-act="${act}"${val?` data-value="${val}"`:''}>${icon(name,sz)}</button>`;
 function segment(items,active,act,cls='',label=''){
  return `<div class="seg ${cls}" role="group" aria-label="${label}">${items.map(([id,text])=>`<button class="${id===active?'active':''}" data-act="${act}" data-value="${id}" aria-pressed="${id===active}">${text}</button>`).join('')}</div>`;
 }
@@ -343,16 +349,22 @@ function side(){
  const summary=needsPathway()?'Choose pathway':state.level===3&&(page==='review'||activeTopic()==='all')?pathwayLabel():page==='review'?state.mode:topicLabel(activeTopic());
  el('quick').innerHTML=`<button data-act="settings" class="context${state.level===3?' level3':''}"><b>${trackName(state.level)}</b><span class="dot">·</span>${summary}</button>${btn(icon('slider',18)+'Settings','settings','adjust')}`;
 }
-const score=r=>r.cards.filter(c=>c.graded&&c.pick===0).length;
+const correctCard=c=>c.graded&&c.pick===0;
+const score=r=>r.cards.filter(correctCard).length;
+const explanation=q=>state.mode==='Simple'?q.simple:q.full;
+const flipLabel=()=>state.mode==='Simple'?'Show standard':'Simplify';
 const sectionLabel=r=>r.title==='Practice'?'Question':r.title;
 function question(r){
  let c=here(r),q=byID.get(c.id),saved=current().saved.includes(c.id),good=c.pick===0,graded=c.graded;
  const choices=c.original?originalChoices.get(c.id):q.choices;
  let feedback='';
  if(graded){
-  feedback=good?`<div class="feedback ok lined" role="status"><h2>${icon('check',23)}Correct!</h2><div class="bonus">${icon('bolt')}+10 XP</div></div>`:
-   `<div class="feedback" role="status"><div class="lined"><h2>${icon('close',21)}Not quite</h2>${btn(state.mode==='Simple'?'Show standard':'Simplify','flip','flip')}</div>
-    <p><strong>${letters[c.order.indexOf(0)]} is correct.</strong> ${state.mode==='Simple'?q.simple:q.full}</p></div>`;
+  feedback=good?`<div class="feedback ok lined">
+    <div class="right-summary" role="status"><h2>${icon('check',23)}Correct!</h2><div class="bonus">${icon('bolt')}+10 XP</div></div>
+    ${btn(icon('practice',18)+'Show explanation','explain','explain-link')}
+   </div>`:
+   `<div class="feedback" role="status"><div class="lined"><h2>${icon('close',21)}Not quite</h2>${btn(flipLabel(),'flip','flip')}</div>
+    <p><strong>${letters[c.order.indexOf(0)]} is correct.</strong> ${explanation(q)}</p></div>`;
  }
  return `${page==='practice'?'':`<div class="lined subhead"><div class="row">${icon(page)}${page==='tests'?'Test':'Review'} · ${trackName(state.level)}</div>${btn(page==='tests'?'End test':'Back to review','exit','smallbtn')}</div>`}
   <div class="progress"><label>${sectionLabel(r)} ${r.index+1} <span>of ${r.cards.length}</span></label>${track(r.index+1,r.cards.length)}
@@ -382,7 +394,9 @@ function result(r){
  return `<div class="result"><div class="badge">${icon('star',46)}</div><h1>${miss===0?'Perfect score!':page==='tests'?'Test complete!':page==='practice'?'Round complete!':'Review complete!'}</h1>
  <p class="desc">${trackName(state.level)} · ${page==='review'?'Review':topicLabel(r.topic)}</p>
  ${metrics([[`${correct}/${total}`,'Correct'],[Math.round(100*correct/total)+'%','Accuracy'],['+'+10*correct,'XP']])}
- </div><div class="actions">${btn(main,'again')}${miss?btn('Retry '+miss+' mistake'+(miss===1?'':'s'),'retry','quiet'):''}</div>`;
+ </div><div class="actions">${btn(main,'again')}
+ ${correct?btn(icon('practice',21)+'Review correct answers ('+correct+')','explain','quiet'):''}
+ ${miss?btn('Retry '+miss+' mistake'+(miss===1?'':'s'),'retry','quiet'):''}</div>`;
 }
 function testsPage(){
  let p=study(),available=pool().length,choices=[10,20,40].filter(n=>n<=available);
@@ -398,14 +412,17 @@ function testsPage(){
  ${p.history.length?`<h2 class="segmentTitle">Recent tests</h2>${p.history.slice(0,5).map(h=>`<p class="lined desc"><span>${h.date} · ${topicLabel(h.topic)}</span><b>${h.score}/${h.length}</b></p>`).join('')}`:''}`;
 }
 function reviewPage(){
- const items=reviewIds(reviewView),wrong=reviewView==='missed';
+ const items=reviewIds(reviewView),list=reviewLists[reviewView];
+ const tabs=Object.entries(reviewLists).map(([key,{label}])=>[key,`${label} <span>(${reviewIds(key).length})</span>`]);
  return `<div class="lined subhead"><h1>Review</h1><span class="tag">${trackName(state.level)}</span></div>
- ${segment([['missed',`Mistakes (${reviewIds('missed').length})`],['saved',`Saved (${reviewIds('saved').length})`]],reviewView,'reviewType','','Review list')}
- ${items.length?`${btn('Practice '+Math.min(items.length,10)+' question'+(items.length>1?'s':''),'reviewAll')}
+ ${segment(tabs,reviewView,'reviewType','review-tabs','Review list')}
+ ${items.length?`${reviewView==='guessed'?'<p class="mini guess-hint">You got these right but wanted another try. Remove each one when you can explain it.</p>':''}
+ ${btn('Practice '+Math.min(items.length,10)+' question'+(items.length>1?'s':''),'reviewAll')}
  <div class="reviewlist">${items.slice().reverse().map(id=>{
- const q=byID.get(id);return btn(`<span class="micro">${topicLabel(q.topic)}</span>${q.q}`,'reviewOne','',id)
- }).join('')}</div>`:`<div class="empty"><div class="badge">${icon(wrong?'review':'bookmark',38)}</div><h2>${wrong?'No mistakes to review':'No saved questions yet'}</h2>
- <p class="desc">${wrong?'Any question you miss stays here until you answer it correctly.':'Use the bookmark on a question to save it here.'}</p>${btn('Go to practice','nav','textlink','practice')}</div>`}`;
+ const q=byID.get(id),questionButton=btn(`<span class="micro">${topicLabel(q.topic)}</span>${q.q}`,'reviewOne','',id);
+ return reviewView==='guessed'?`<div class="guess-row">${questionButton}${tool('close','removeGuess','Remove from Guessed','',18,id)}</div>`:questionButton;
+ }).join('')}</div>`:`<div class="empty"><div class="badge">${icon(reviewView==='saved'?'bookmark':'review',38)}</div><h2>${list.empty}</h2>
+ <p class="desc">${list.hint}</p>${btn('Go to practice','nav','textlink','practice')}</div>`}`;
 }
 function render(reset=false){
  const r=session();
@@ -470,6 +487,46 @@ function show(title,body,type=''){
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;
 }
+// Read the actual graded cards, including their shuffled letters. The dialog
+// has its own position and never advances, grades or replaces a study round.
+function answersToExplain(r){
+ if(!r)return [];
+ return (r.done?r.cards:[here(r)]).filter(correctCard);
+}
+function showCorrect(index=0,focus=''){
+ const r=session(),cards=answersToExplain(r),card=cards[index];
+ if(!card)return;
+ const q=byID.get(card.id),letter=letters[card.order.indexOf(0)];
+ const marked=current().guessed.includes(card.id);
+ const many=cards.length>1,last=index===cards.length-1;
+ const number=c=>'Question '+(r.cards.indexOf(c)+1);
+ const picker=many?`<div class="pick correct-picker">${icon('practice',18)}
+   <select aria-label="Choose a correct answer" data-correct-index>
+   ${cards.map((c,i)=>`<option value="${i}" ${i===index?'selected':''}>${number(c)} · ${i+1} of ${cards.length} correct</option>`).join('')}
+   </select>${icon('down',18)}</div>`:`<div class="micro">${number(card)} · ${topicLabel(q.topic)}</div>`;
+ const guessText=marked?`${icon('check',18)}In Review · Guessed <span>Remove</span>`:`${icon('review',18)}I guessed · Add to Review`;
+ const scroll=dialog.scrollTop;
+ show(r.done?'Correct answers':'Why it’s correct',`<div class="correct-detail">
+  ${picker}
+  <h3 id="explained-prompt" tabindex="-1">${q.q}</h3>
+  <div class="correct-choice"><b>${letter}</b><span>${q.choices[0]}</span>${icon('check',20)}</div>
+  <div class="lined"><h3>${state.mode} explanation</h3>${btn(flipLabel(),'flip','flip')}</div>
+  <p>${explanation(q)}</p>
+  <button class="guess-toggle" data-act="guess" data-value="${card.id}" aria-pressed="${marked}">${guessText}</button>
+  <div class="correct-actions">
+   ${index>0?btn('Previous','explain','quiet',index-1):''}
+   ${last?btn('Done','close'):btn('Next','explain','action',index+1)}
+  </div>
+ </div>`,'correct');
+ dialog.dataset.index=String(index);
+ if(focus){
+   dialog.scrollTop=scroll;
+   document.querySelector(`#modal [data-act="${focus}"]`)?.focus({preventScroll:true});
+ }else{
+   el('explained-prompt').focus({preventScroll:true});
+ }
+}
+const explaining=()=>dialog.open&&dialog.dataset.type==='correct';
 const externalLink=([name,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a>`;
 function examGuide(id){
  const track=tracks[id],program=programOf(id);
@@ -605,7 +662,7 @@ function run(act,val){
  case 'sound':state.sound=!state.sound;play('on');header();save();notice(state.sound?'Sound on':'Sound off');return;
  case 'stats':return showStats();
  case 'reset':
-   return show('Reset all progress?',`<p>This permanently clears scores, streak, open rounds, bookmarks, mistakes and settings for every exam and pathway in this browser.</p>
+   return show('Reset all progress?',`<p>This permanently clears scores, streak, open rounds, bookmarks, guesses, mistakes and settings for every exam and pathway in this browser.</p>
     ${btn('Keep my progress','close')}${btn('Reset all progress','confirmReset','quiet')}`,'reset');
  case 'confirmReset':
    if(!dialog.open||dialog.dataset.type!=='reset')return;
@@ -621,11 +678,29 @@ function run(act,val){
  case 'close':dialog.close();revealAnswer();return;
  case 'modes':{
    const fromSettings=dialog.dataset.type==='settings'&&dialog.open;
-   return show('Explanations',`<h3>Standard</h3><p>See the reasoning, relevant rule or formula, and calculation after a mistake.</p><h3>Simple</h3><p>Get the same answer in a few plain words, with an easy way to remember it.</p><p>Switch at any time, even after you check an answer.</p>${btn('Got it',fromSettings?'settings':'close')}`);
+   return show('Explanations',`<h3>Standard</h3><p>See the reasoning, relevant rule or formula, and calculation.</p><h3>Simple</h3><p>Get a shorter explanation in plain language.</p><p>After a correct answer, choose <strong>Show explanation</strong>. If you guessed, save the question to review later. You can also revisit correct answers from the results screen.</p>${btn('Got it',fromSettings?'settings':'close')}`);
  }
  case 'program':case 'level':case 'pathway':case 'mode':return change(act,val);
  case 'changeTest':dialog.close();p.tests=null;p.topic=val;break;
- case 'flip':return change('mode',state.mode==='Simple'?'Standard':'Simple');
+ case 'explain':return showCorrect(Number(val??0));
+ case 'flip':{
+   const next=state.mode==='Simple'?'Standard':'Simple';
+   if(!explaining())return change('mode',next);
+   state.mode=next;side();save();
+   return showCorrect(Number(dialog.dataset.index),'flip');
+ }
+ case 'guess':{
+   if(!explaining())return;
+   const index=Number(dialog.dataset.index),card=answersToExplain(session())[index];
+   if(!card||card.id!==val)return;
+   const list=current().guessed;
+   toggleIn(list,val,!list.includes(val));save();
+   return showCorrect(index,'guess');
+ }
+ case 'removeGuess':
+   if(page!=='review'||reviewView!=='guessed'||p.review||!reviewIds('guessed').includes(val))return;
+   toggleIn(current().guessed,val,false);
+   render();return notice('Removed from Guessed');
  case 'bookmark':{
    const id=here(session()).id,add=!current().saved.includes(id);
    toggleIn(current().saved,id,add);save();
@@ -643,7 +718,9 @@ function run(act,val){
  case 'again':
    if(page==='practice')delete p.practice[p.topic];else p[page]=null;
    break;
- case 'reviewType':reviewView=val;return render();
+ case 'reviewType':
+   if(!Object.hasOwn(reviewLists,val))return;
+   reviewView=val;return render();
  case 'reviewOne':case 'reviewAll':{
    const items=reviewIds(reviewView);
    if(!items.length||(act==='reviewOne'&&!items.includes(val)))return;
@@ -669,6 +746,7 @@ dialog.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{if(e.target.id==='goalform'){e.preventDefault();saveDaily()}});
 document.addEventListener('change',e=>{
+ if(e.target.matches('[data-correct-index]')&&explaining())showCorrect(Number(e.target.value));
  if(e.target.matches('[data-topic]'))change('topic',e.target.value);
  if(e.target.matches('[data-pathway]'))change('pathway',e.target.value);
 });

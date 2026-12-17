@@ -344,3 +344,46 @@ dialog[data-type=guide]{width:min(470px,94vw)}
  .subhead .smallbtn{flex-shrink:0}
  .mobile-exams .programs button{font-size:.94rem}
 }
+
+/* Correct answers stay compact until the learner asks for the reasoning. */
+.feedback.ok{flex-wrap:wrap;gap:6px 16px;padding-block:11px}
+.right-summary,.explain-link,.correct-choice,.guess-toggle,.correct-actions,.guess-row{display:flex;align-items:center}
+.right-summary{flex-wrap:wrap;gap:6px 14px}
+.explain-link{justify-content:center;gap:7px;border-radius:10px;min-height:40px;padding:7px 12px;background:white;border:1px solid #a7ddc4;font-weight:850;font-size:.94rem}
+.explain-link:hover{background:#f6fffb;border-color:#59b790}
+dialog[data-type=correct]{width:min(530px,94vw)}
+.correct-detail .micro{color:var(--muted);font-size:.92rem;font-weight:800}
+.correct-picker{margin-bottom:18px}
+.correct-detail #explained-prompt{margin:10px 0 16px;line-height:1.4;overflow-wrap:anywhere}
+.correct-choice{gap:11px;background:#eafaf1;color:#086345;padding:13px 15px;border-radius:14px;line-height:1.4;font-weight:800;margin:0 0 20px}
+.correct-choice b{display:grid;place-items:center;border-radius:9px;min-width:32px;height:32px;background:#0e865b;color:#fff}
+.correct-choice span{min-width:0;overflow-wrap:anywhere}
+.correct-choice svg{margin-left:auto}
+.correct-detail .lined{flex-wrap:wrap;gap:0 10px}
+.correct-detail .flip{font-size:.94rem;color:var(--blue2);min-height:36px}
+.correct-detail p{color:#394c6e;margin:6px 0 18px;overflow-wrap:anywhere}
+.guess-toggle{gap:8px;width:100%;justify-content:center;flex-wrap:wrap;border-radius:13px;background:var(--soft);color:var(--blue2);min-height:48px;padding:11px 12px;font-size:1rem;font-weight:850}
+.guess-toggle:hover{background:#e1eaff}
+.guess-toggle span{margin-left:auto;font-size:.9rem;text-decoration:underline;text-underline-offset:3px}
+.correct-actions{gap:12px;margin-top:22px}
+.correct-actions button{margin:0;min-width:0;flex:1;padding-inline:10px}
+.guess-hint{margin-top:16px}
+.guess-hint+.action{margin-top:14px}
+.guess-row{gap:6px;margin-top:12px}
+.guess-row button{margin:0}
+.guess-row button:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.guess-row .tool{display:grid;place-items:center;flex:0 0 42px;height:42px;padding:0;color:var(--muted);border-radius:12px}
+.review-tabs button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:520px){
+ .feedback.ok{padding:12px 14px;gap:10px}
+ .right-summary,.explain-link{width:100%}
+ .right-summary{justify-content:space-between}
+ .correct-detail .lined h3{font-size:1rem}
+ .correct-detail .flip{font-size:.9rem}
+ dialog[data-type=correct]{padding:20px}
+ .correct-actions button{font-size:1rem;min-height:48px}
+ .correct-choice{gap:8px;padding:12px}
+ .guess-toggle{font-size:.94rem}
+ .review-tabs button{flex-direction:column;gap:0;padding-block:5px;min-height:48px;font-size:.9rem}
+ .review-tabs span{font-size:.86rem}
+}
