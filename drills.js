@@ -15,7 +15,8 @@ function varyRanks(cards,seed){
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const results=cards.map(card=>card.choices[0]);
   const numbers=new Map(cards.flatMap(card=>card.choices.map(text=>[text,displayedNumber(text)])));
-  const counts=[0,0,0];
+  const width=cards[0].choices.length;
+  const counts=Array(width).fill(0);
   const plans=cards.map(card=>{
     const [right,...mistakes]=card.choices;
     const value=numbers.get(right);
@@ -23,7 +24,8 @@ function varyRanks(cards,seed){
       text,delta:numbers.get(text)-value,authored:mistakes.includes(text)
     })).filter(o=>o.delta);
     const lower=options.filter(o=>o.delta<0),higher=options.filter(o=>o.delta>0);
-    const ranks=[0,1,2].filter(r=>lower.length>=r&&higher.length>=2-r);
+    const ranks=counts.map((_,i)=>i).filter(r=>lower.length>=r&&higher.length>=width-1-r);
+    if(!ranks.length)throw Error('Insufficient distinct alternatives for '+card.id);
     return {card,lower,higher,ranks,tie:random()};
   });
   // Reserve feasible positions for boundary values before assigning flexible cases.
@@ -45,8 +47,8 @@ function varyRanks(cards,seed){
       return picks.map(o=>o.text);
     }
     const [right]=card.choices;
-    originalChoices.set(card.id,card.choices);
-    card.choices=[right,...take(lower,rank),...take(higher,2-rank)];
+    if(typeof card.level==='number')originalChoices.set(card.id,card.choices);
+    card.choices=[right,...take(lower,rank),...take(higher,width-1-rank)];
   }
 }
 let serial=0;

@@ -1,16 +1,29 @@
-# Finch · 2027 CFA practice
+# Finch · CFA, FRM, CAIA and CFP practice
 
 [**Download the source from GitHub**](https://github.com/zhiqi-mathias/Finch-CFA-Practice/archive/refs/heads/main.zip) · [Browse the repository](https://github.com/zhiqi-mathias/Finch-CFA-Practice) · [Try the hosted demo](https://finch-cfa-study.quick-badge-0539.chatgpt.site/)
 
-Finch is a free, open-source study app for CFA Levels I, II and III. Pick a level and a topic, then answer ten multiple-choice questions. When you miss one, choose **Standard** for the reasoning and calculation or **Simple** for a short explanation in plain language. You can switch between them after checking your answer.
+Finch is a free, open-source study app. Choose **CFA**, **FRM**, **CAIA** or **CFP** in the exam switcher. Select a level or part where applicable, then answer ten multiple-choice questions. When you miss one, choose **Standard** for the reasoning and calculation or **Simple** for a short explanation in plain language. You can switch between them after checking your answer.
 
-- **Practice** mixes topics or focuses on one subject. Each level keeps its own progress.
+- **Practice** mixes topics or focuses on one subject. Finch remembers the last level or part you used in each program.
 - **Tests** offers untimed sets of up to 40 questions, with a score and a chance to retry mistakes.
 - **Review** collects missed questions and bookmarks. Answer a missed question correctly to clear it from the list.
 
-On a keyboard, press **A**, **B** or **C** to select an answer. Press **Enter** to check it, then **Enter** again to continue. On a phone, use **Settings** to change levels, pathways, topics or explanations.
+On a keyboard, press **A** through **C** for CFA, or **A** through **D** for the other programs. Press **Enter** to check your answer, then **Enter** again to continue. On a phone, switch exams above the question and open **Settings** to change the part, level, pathway, topic or explanations.
 
-## Practicing for 2027
+Each exam, part or level has separate unfinished sessions, history, bookmarks, mistakes and accuracy. XP, the streak and the daily goal follow you across exams. The in-app guide shows practice counts, topic coverage and official study links.
+
+## Choose an exam
+
+| Exam | Available practice | Official reference |
+| --- | --- | --- |
+| CFA | Levels I, II and III with all three Level III pathways | [CFA Institute curriculum](https://www.cfainstitute.org/programs/cfa-program/candidate-resources/cbok) |
+| FRM | Part I covers quantitative methods, products, valuation and risk foundations. Part II applies risk management across six domains, including current issues. | [GARP exam overview](https://www.garp.org/frm/program-exams), [2027 learning objectives](https://www.garp.org/landing/frm-learning-objectives) and [readings](https://www.garp.org/frm/readings/required) |
+| CAIA | Level I covers asset classes and investment foundations. Level II covers institutional allocation, manager selection and portfolio risk. | [2027 CAIA curriculum](https://caia.org/explore-the-curriculum/) and [exam handbook](https://caia.org/curriculum-study-tools/) |
+| CFP (U.S.) | One exam covering all eight CFP Board domains, including tax planning, estate planning and psychology | [CFP Board domains](https://www.cfp.net/certification-process/exam-requirement/about-the-cfp-exam/what-youll-be-tested-on) and [exam format](https://www.cfp.net/certification-process/exam-requirement/about-the-cfp-exam/exam-format) |
+
+Finch uses original standalone drills for selected learning outcomes. The app does not grade CFA Level III or CAIA Level II written responses or simulate full CFP case studies. CAIA practice weights are Finch’s own allocations and include topics assessed through written responses. FRM and CFP practice uses approximate topic weights. Always check the official materials for current rules, tax limits and full exam coverage.
+
+## Practicing for the 2027 CFA exams
 
 Open **Settings → 2027 guide** for counts, exam topic weights and links to the official outlines. Under **Topic**, choose **2027 additions** for questions added to Finch in this release. Some of these exercises cover established topics. Existing rounds, scores, mistakes and bookmarks remain available in the same browser.
 
@@ -29,7 +42,7 @@ Finch provides independent practice for selected learning outcomes. It uses stan
 - Level III outlines for [Portfolio Management](https://www.cfainstitute.org/sites/default/files/2027leveliii-portfolio-management-pathwaytopicoutline_online.pdf), [Private Markets](https://www.cfainstitute.org/sites/default/files/2027leveliii-private-markets-pathwaytopicoutline_online.pdf) and [Private Wealth](https://www.cfainstitute.org/sites/default/files/2027leveliii-private-wealth-pathwaytopicoutline_online.pdf)
 - [Code and Standards](https://www.cfainstitute.org/standards/professionals/code-ethics-standards) and [curriculum errata](https://www.cfainstitute.org/programs/candidate-resources/submit-errata)
 
-## Level III pathways
+## CFA Level III pathways
 
 Select **Level III**, then choose **Portfolio Management**, **Private Markets** or **Private Wealth**. Each choice gives you 837 exercises, including 681 shared core exercises and 156 exercises for that pathway.
 
@@ -51,9 +64,11 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Finch saves progress in the current browser's local storage. A new device, a different site address or a separately downloaded copy will have separate progress. The app has no account system or analytics.
 
-Click the streak or XP counter to open **Your progress**. **Reset progress** asks for confirmation before clearing Finch data for all levels in this browser. When an older save is incomplete, Finch keeps valid scores, settings and review entries. Bookmarks and mistakes for replaced questions move to equivalent practice. An incompatible round can restart without affecting recorded XP or test history.
+Click the streak or XP counter to open **Your progress**. **Reset progress** asks for confirmation before clearing Finch data for every exam in this browser. When an older save is incomplete, Finch keeps valid scores, settings and review entries. Bookmarks and mistakes for replaced questions move to equivalent practice. An incompatible round can restart without affecting recorded XP or test history.
 
 ## Question bank
+
+### CFA
 
 | Level | Conceptual questions | Numerical variants | Total |
 | --- | ---: | ---: | ---: |
@@ -62,9 +77,20 @@ Click the streak or XP counter to open **Your progress**. **Reset progress** ask
 | III | 93 | 1,056 | 1,149 |
 | **All** | **314** | **3,600** | **3,914** |
 
-The calculation section uses 75 templates with 48 input combinations each. Finch shuffles the answer buttons for each new question and varies the numerical rank of correct answers within each template. Level III counts the shared core once.
+The CFA calculation section uses 75 templates with 48 input combinations each. Finch shuffles the answer buttons for each new question and varies the numerical rank of correct answers within each template. Level III counts the shared core once.
 
-Finch is an independent study aid. CFA Institute has not reviewed or endorsed it. These are original exercises, and the scores do not predict exam results. Refer to the [CFA Program](https://www.cfainstitute.org/programs/cfa-program) for current exam details.
+### FRM, CAIA and U.S. CFP
+
+| Track | Conceptual questions | Numerical variants | Total |
+| --- | ---: | ---: | ---: |
+| FRM Part I | 48 | 576 | 624 |
+| FRM Part II | 72 | 528 | 600 |
+| CAIA Level I | 70 | 480 | 550 |
+| CAIA Level II | 100 | 576 | 676 |
+| CFP (U.S.) | 104 | 768 | 872 |
+| **All exams including CFA** | **708** | **6,528** | **7,236** |
+
+Numerical variants are input combinations from calculation templates. Each row includes both kinds of practice. Finch is independent of CFA Institute, GARP, CAIA Association and CFP Board. Scores do not predict exam results.
 
 ## Contribute
 
@@ -73,10 +99,12 @@ If you find a mistake, include the level, topic, question text and your reasonin
 - `bank.js` holds conceptual questions, answers and both explanations. Append new rows to the appropriate topic so existing saved question IDs stay stable.
 - `drills.js` defines the original calculation templates and the generator. Keep their order and serial numbers stable.
 - `curriculum.js` contains the 2027 sampling targets, source links and new cases and calculations. Append new templates after all existing ones to preserve saved question IDs.
+- `programs.js` defines the exam switcher, topic names, sampling weights and four-option question generators.
+- `frm.js`, `caia.js` and `cfp.js` hold each program’s cases, numerical templates and independent calculation checks.
 - `app.js` selects rounds, scores responses and saves progress.
 - `index.html`, `style.css` and `art.js` provide the interface and illustrations.
 
-Read the [question and release checks](QUALITY.md) and register each new task in `objectives.txt`. Run the checks with Node.js 20 or newer. They exercise the question bank, round selection, scoring, review and saved state. They do not establish that every explanation is financially accurate.
+Read the [question and release checks](QUALITY.md). Register CFA tasks in `objectives.txt` and give each new FRM, CAIA or CFP task its own stable objective key in its program file. Run the checks with Node.js 20 or newer. They exercise the question bank, round selection, scoring, review and saved state. They do not establish that every explanation is financially accurate.
 
 ```sh
 node test.cjs

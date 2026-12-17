@@ -5,12 +5,15 @@ const topics={
   alt:'Alternative Investments',port:'Portfolio Construction',alloc:'Asset Allocation',build:'Portfolio Construction',
   perf:'Performance Measurement',risk:'Derivatives and Risk Management',pm:'Portfolio Management',private:'Private Markets',wealth:'Private Wealth'
 };
-const topicKeys=[[],...Array(2).fill(Object.keys(topics).slice(0,10)),['alloc','build','perf','risk','ethics','pm','private','wealth']];
+const topicKeys={1:Object.keys(topics).slice(0,10),2:Object.keys(topics).slice(0,10),3:['alloc','build','perf','risk','ethics','pm','private','wealth']};
 const bank=[], byID=new Map();
 function item(level,topic,family,variant,q,right,b,c,full,simple,numeric=false){
+  return addQuestion(level,topic,family,variant,q,[right,b,c],full,simple,numeric);
+}
+function addQuestion(level,topic,family,variant,q,choices,full,simple,numeric=false){
   const id=family+'-'+variant;
-  const choices=[right,b,c];
-  if(!topicKeys[level].includes(topic)||!q||!full||!simple||!choices.every(Boolean)||new Set(choices.map(x=>x.trim().toLowerCase())).size!==3||byID.has(id))throw Error('Verify '+id+': '+q+' '+choices.join(', '));
+  if(!topicKeys[level]?.includes(topic)||!q||!full||!simple||!choices.every(Boolean)||
+     new Set(choices.map(x=>x.trim().toLowerCase())).size!==choices.length||byID.has(id))throw Error('Verify '+id+': '+q+' '+choices.join(', '));
   const card={level,topic,family,id,q,choices,full,simple,numeric};
   bank.push(card);byID.set(id,card);
   return card;

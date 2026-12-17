@@ -171,12 +171,12 @@ const official2027=[null,
 module.exports=function quality(start,source){
   const app=start();
   const rows=source('objectives.txt').split(/\r?\n/).filter(s=>s&&!s.startsWith('#')).map(s=>s.split(/\s+/));
-  const objectives=new Map(rows);
+  const objectives=new Map([...rows,...app.studyObjectives]);
   const {bank}=app;
   const numeric=bank.filter(q=>q.numeric),conceptual=bank.filter(q=>!q.numeric);
   test('every calculation agrees with its displayed inputs, units, precision and scenario assumptions',()=>{
     for(const q of numeric){
-      const name=objectives.get(q.family),fn=calculate[name];
+      const name=objectives.get(q.family),fn=app.isCfa(q.level)?calculate[name]:app.studyChecks.get(q.family);
       assert.equal(typeof fn,'function','Add independent calculation for '+name);
       const inputs=q.q.replaceAll(',','').match(/\d+(?:\.\d+)?/g).map(Number);
       const expected=fn(...inputs);
@@ -204,7 +204,7 @@ module.exports=function quality(start,source){
   test('all options can occupy every screen position, including first questions',()=>{
     const positions=bank.map(q=>q.choices.map(()=>new Set()));
     const ids=bank.map(q=>q.id);
-    for(let repeat=0;repeat<48;repeat++){
+    for(let repeat=0;repeat<80;repeat++){
       const round=app.makeRound(ids,'Practice','all');
       round.cards.forEach((c,i)=>c.order.forEach((v,slot)=>positions[i][v].add(slot)));
     }
@@ -212,7 +212,7 @@ module.exports=function quality(start,source){
   });
   test('conceptual choices avoid length cues across levels, editions, pathways and subjects',()=>{
     checkLengths(conceptual,'whole bank');
-    for(const level of [1,2,3]){
+    for(const level of app.trackIds){
       const items=conceptual.filter(q=>q.level===level);
       checkLengths(items,'level '+level);
       for(const key of ['topic','added27'])for(const [value,list] of groups(items,q=>q[key])){
@@ -223,7 +223,7 @@ module.exports=function quality(start,source){
   });
   test('each family has a distinct task within its level, including shared core and all topics',()=>{
     assert.ok(rows.every(row=>row.length===2));
-    assert.equal(objectives.size,rows.length);
+    assert.equal(objectives.size,rows.length+app.studyObjectives.size);
     assert.deepEqual(new Set(objectives.keys()),new Set(bank.map(q=>q.family)));
     for(const list of groups(bank,q=>q.level).values())checkObjectives(list,objectives);
   });

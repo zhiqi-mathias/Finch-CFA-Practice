@@ -13,7 +13,7 @@ function start(storage = new Map(), revision = '') {
   let seed = 1234;
   const math = Object.create(Math);
   math.random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2**32;
-  const elements = new Map();
+  const elements = new Map(), listeners = {};
   const stub = () => ({
     dataset: {}, showModal() { this.open = true; }, close() { this.open = false; },
     addEventListener() {}, focus() {}, classList: { add() {}, remove() {} },
@@ -22,12 +22,13 @@ function start(storage = new Map(), revision = '') {
   const context = vm.createContext({
     Math: math,
     document: {
-      addEventListener() {}, querySelector: sel => sel.startsWith('meta[') ? { content: revision } : stub(), querySelectorAll: () => [],
+      addEventListener(name,fn) { listeners[name]=fn; }, querySelector: sel => sel.startsWith('meta[') ? { content: revision } : stub(), querySelectorAll: () => [],
       getElementById(id) {
         if (!elements.has(id)) elements.set(id, stub());
         return elements.get(id);
       }
     },
+    keyPress: key => listeners.keydown({key,target:{matches:()=>false},preventDefault(){}}),
     window: { scrollTo() {} }, innerHeight: 900,
     localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
     setTimeout() {}, clearTimeout() {}
@@ -36,25 +37,27 @@ function start(storage = new Map(), revision = '') {
   return vm.runInContext(`({
     bank, topicKeys, get state(){return state}, session, current, pool, draw, here, choose, advance, run,
     makeRound, concepts, cases27, restore, pathKeys, score, xp, today, byID, study, change, settings, pathway, reviewIds,
-    blueprint, mixCounts, topicLabel, modal: () => dialog.innerHTML,
+    blueprint, mixCounts, topicLabel, modal: () => dialog.innerHTML, keyPress,
+    programOf, tracks, programs, trackIds, trackName, studyChecks, studyObjectives, studyCases,
+    samplingTargets, isCfa, hints, element: id => el(id).innerHTML,
     view: () => el('workspace').innerHTML
   })`, context);
 }
 
-test('questions have three different choices and two explanations', () => {
-  const { bank, byID } = start();
+test('questions have the correct number of distinct choices and two explanations', () => {
+  const { bank, byID, isCfa } = start();
   assert.equal(byID.size, bank.length);
   assert.equal(new Set(bank.map(q => q.q)).size, bank.length);
   const templates = new Map();
   for (const q of bank) {
-    assert.equal(q.choices.length, 3, q.id);
-    assert.equal(new Set(q.choices).size, 3, q.id);
+    assert.equal(q.choices.length, isCfa(q.level)?3:4, q.id);
+    assert.equal(new Set(q.choices).size, q.choices.length, q.id);
     assert.ok(q.full && q.simple && q.full !== q.simple, q.id);
     assert.doesNotMatch(JSON.stringify(q), /NaN|undefined|Infinity|#|\.\d{7}/);
     if (q.numeric) {
       assert.ok(q.full.includes(q.choices[0]), q.id);
       assert.ok(q.simple.includes(q.choices[0]), q.id);
-      templates.set(q.family, 1 + (templates.get(q.family) || 0));
+      if(isCfa(q.level))templates.set(q.family, 1 + (templates.get(q.family) || 0));
     }
   }
   const sizes = new Set(templates.values());
@@ -65,12 +68,13 @@ test('questions have three different choices and two explanations', () => {
 
 test('practice rounds and tests respect topic, level and available questions', () => {
   const app = start();
-  for (const level of [1, 2, 3]) {
+  for (const level of app.trackIds) {
     app.state.level = level;
     if (level === 3) app.run('pathway', 'all');
     for (const topic of ['all', ...app.topicKeys[level]]) {
       app.current().topic = topic;
-      assert.equal(app.session().cards.length, 10);
+      assert.ok(app.pool(topic).length>0);
+      assert.equal(app.session().cards.length, Math.min(10,app.pool(topic).length));
       for (const size of [10, 20, 40, 10]) {
         const ids = app.draw(size, topic, false);
         assert.equal(ids.length, Math.min(size, app.pool(topic).length));
@@ -247,7 +251,7 @@ test('2027 inventory, current topic names and seven Ethics groups at all three l
   const readme = source('README.md');
   assert.ok(readme.includes(`${count(cases.length-calc.length)} conceptual questions and ${count(calc.length)} calculation variants from ${templates} new templates`));
   for (const level of [1,2,3,null]) {
-    const items = app.bank.filter(q => !level || q.level===level);
+    const items = app.bank.filter(q => app.isCfa(q.level)&&(!level || q.level===level));
     const concepts = items.filter(q => !q.numeric).length;
     const label = level ? 'I'.repeat(level) : 'All';
     const row = [label, count(concepts), count(items.length-concepts), count(items.length)].join(' | ');
@@ -341,3 +345,205 @@ test('the 2027 guide, focused round, test and review respect the chosen pathway'
 
 
 require('./quality.cjs')(start, source);
+
+// Mixed number/string level IDs are part of the storage contract. CFA retained
+// its original numeric IDs, so old saves can be restored without remapping.
+const extraTracks=['frm1','frm2','caia1','caia2','cfp'];
+test('all five additional tracks have tailored guides, topics and independent weighted draws',()=>{
+  const app=start();
+  const providers={FRM:'garp.org',CAIA:'caia.org',CFP:'cfp.net'};
+  const expected={
+    frm1:[20,20,30,30],frm2:[20,20,20,15,15,10],
+    caia1:[10,22.5,17.5,12.5,12.5,17.5,7.5],
+    caia2:[10,10,10,10,10,12.5,10,10,10,7.5],
+    cfp:[8,15,11,17,14,18,10,7]
+  };
+  assert.deepEqual([...app.trackIds],[1,2,3,...extraTracks]);
+  for(const id of extraTracks){
+    const program=app.programOf(id);
+    app.run('level',id);
+    assert.equal(app.state.level,id);
+    assert.match(app.settings(),new RegExp('data-value="'+program+'" aria-pressed="true"'));
+    assert.ok(app.element('mobile-exams').includes(`data-value="${program}" aria-pressed="true"`));
+    assert.doesNotMatch(app.settings(),/new27|data-pathway|CFA level/);
+    assert.ok(app.pool().some(q=>q.numeric)&&app.pool().some(q=>!q.numeric),id);
+    const weights=app.samplingTargets(id);
+    assert.deepEqual(Array.from(weights,([,w])=>w),expected[id],id);
+    assert.equal(weights.reduce((n,[,w])=>n+w,0),100);
+    for(const [key] of weights){
+      assert.ok(app.settings().includes(app.topicLabel(key)));
+      assert.ok(app.pool(key).some(q=>!q.numeric),key);
+    }
+    for(const n of [10,20,40])for(let i=0;i<8;i++){
+      const draw=app.draw(n,'all',false);
+      assert.equal(draw.length,n);
+      assert.equal(new Set(draw).size,n);
+      for(const [key,target] of weights){
+        const count=draw.filter(q=>app.byID.get(q).topic===key).length;
+        assert.ok(Math.abs(count-n*target/100)<1,`${id} ${key}, size ${n}`);
+      }
+    }
+    app.run('settings');
+    app.run('guide');
+    const guide=app.modal();
+    assert.ok(guide.includes(app.trackName(id)) && guide.includes(providers[program]));
+    assert.ok(guide.includes(app.pool().length.toLocaleString('en-US')+' exercises'));
+    assert.doesNotMatch(guide,/CFA Institute|2027 additions|undefined/);
+    if(id==='caia2')assert.match(guide,/constructed-response/);
+    if(id==='cfp')assert.match(guide,/U\.S\./);
+    app.run('close');
+    app.run('stats');
+    assert.ok(app.modal().includes(app.trackName(id))&&app.modal().includes(providers[program]));
+    app.run('close');
+  }
+});
+
+test('a fourth keyboard shortcut works for four options and leaves CFA answers unchanged',()=>{
+  const app=start();
+  const old=app.here(app.session());
+  app.keyPress('D');
+  assert.equal(old.pick,null);
+  assert.doesNotMatch(app.hints(app.session()),/<kbd>D/);
+  for(const id of extraTracks){
+    app.run('level',id);
+    const round=app.session(),card=app.here(round);
+    assert.equal(card.order.length,4);
+    assert.ok(app.hints(round).includes('<kbd>D</kbd>'));
+    assert.equal((app.view().match(/data-act="pick"/g)||[]).length,4);
+    app.keyPress('d');
+    assert.equal(card.pick,card.order[3]);
+    app.keyPress('Enter');
+    assert.ok(card.graded);
+    assert.equal(app.score(round),Number(card.order[3]===0));
+    app.keyPress('Enter');
+    assert.equal(round.index,1);
+  }
+});
+
+test('switching exams preserves each part, open test, topic, saved item and review list on reload',()=>{
+  const store=new Map();
+  let app=start(store);
+  app.run('level',3);app.run('pathway','private');
+  const prior=answer(app,true);
+  const pending=new Map();
+  for(const id of extraTracks){
+    app.run('level',id);
+    app.change('topic',app.topicKeys[id][0]);
+    app.run('nav','tests');
+    app.run('size',10);app.run('start');
+    app.run('bookmark');
+    const question=answer(app,false);
+    assert.ok(app.view().includes(question.full));
+    app.run('flip');
+    assert.ok(app.view().includes(question.simple));
+    app.run('flip');
+    pending.set(id,{question,order:[...app.here(app.session()).order]});
+  }
+  app=start(store);
+  assert.equal(app.state.level,'cfp');
+  assert.equal(app.xp(),10);
+  assert.equal(app.today(),1+pending.size);
+  for(const [name,id] of [['FRM','frm2'],['CAIA','caia2'],['CFA',3],['CFP','cfp']]){
+    app.run('program',name);
+    assert.equal(app.state.level,id);
+    if(id===3)assert.equal(app.pathway(),'private');
+  }
+  for(const [id,{question,order}] of pending){
+    app.run('level',id);
+    app.run('nav','tests');
+    const card=app.here(app.session());
+    assert.equal(card.id,question.id);
+    assert.ok(card.graded&&app.view().includes(question.full));
+    assert.deepEqual([...card.order],order);
+    assert.deepEqual([...app.reviewIds('missed')],[card.id]);
+    assert.deepEqual([...app.reviewIds('saved')],[card.id]);
+    assert.equal(app.study().topic,app.topicKeys[id][0]);
+    app.run('nav','review');app.run('reviewAll');
+    assert.equal(answer(app,true).id,card.id);
+    assert.equal(app.current().missed.length,0);
+  }
+  app.run('program','CFA');app.run('nav','practice');
+  assert.equal(app.here(app.session()).id,prior.id);
+  assert.equal(app.xp(),60);
+  assert.equal(app.today(),11);
+});
+
+test('all exam tests finish, record separate history and retry the correct missed cards',()=>{
+  const app=start();
+  app.run('nav','tests');
+  for(const id of extraTracks){
+    app.run('level',id);app.run('size',40);app.run('start');
+    assert.equal(app.study().history.length,0);
+    const missed=[];
+    for(let i=0;i<40;i++){
+      const q=answer(app,i%4!==0);
+      assert.equal(q.level,id);
+      if(i%4===0)missed.push(q.id);
+      app.advance();
+    }
+    assert.ok(app.session().done);
+    assert.equal(app.study().history[0].score,30);
+    assert.ok(app.view().includes(app.trackName(id)));
+    app.run('retry');
+    assert.deepEqual(Array.from(app.session().cards,c=>c.id),missed);
+    app.run('nav','tests');
+  }
+});
+
+test('a CFA-only save upgrades and malformed cross-program cards cannot enter a session',()=>{
+  const store=new Map(),app=start(store);
+  app.run('level',2);
+  const prior=answer(app,true);
+  const key='finch-cfa-v1';
+  const state=JSON.parse(store.get(key));
+  state.version=2;
+  delete state.lastLevel;
+  state.levels=[null,...[1,2,3].map(k=>state.levels[k])];
+  store.set(key,JSON.stringify(state));
+  const upgraded=start(store);
+  assert.equal(upgraded.state.level,2);
+  assert.equal(upgraded.here(upgraded.session()).id,prior.id);
+  assert.equal(upgraded.xp(),10);
+  upgraded.run('program','FRM');
+  assert.equal(upgraded.state.level,'frm1');
+  upgraded.run('program','CFA');
+  assert.equal(upgraded.state.level,2);
+  const tampered=JSON.parse(store.get(key));
+  tampered.level='cfp';
+  tampered.lastLevel.FRM='cfp';
+  tampered.levels.cfp.tests=tampered.levels.frm1.practice.all;
+  tampered.levels.cfp.saved=[prior.id];
+  tampered.levels.cfp.topic='new27';
+  const safe=upgraded.restore(tampered);
+  assert.equal(safe.lastLevel.FRM,'frm1');
+  assert.equal(safe.levels.cfp.tests,null);
+  assert.equal(safe.levels.cfp.saved.length,0);
+  assert.equal(safe.levels.cfp.topic,'all');
+  upgraded.run('program','CFP');
+  upgraded.run('bookmark');
+  upgraded.run('stats');upgraded.run('reset');upgraded.run('confirmReset');
+  const reset=start(store);
+  assert.equal(reset.xp(),0);
+  assert.equal(reset.state.levels.cfp.saved.length,0);
+});
+
+test('new case files reject malformed and shifted columns',()=>{
+  const app=start();
+  const n=app.bank.length;
+  for(const bad of ['example|text|one|two|three|four|standard',
+    'example|text|one|two|three||standard|simple','example|text|extra|one|two|three|four|standard|simple']){
+    assert.throws(()=>app.studyCases('cfp','tax',bad),/nonempty fields/);
+  }
+  assert.equal(app.bank.length,n);
+});
+
+test('published exercise counts agree with the generated questions in every new exam',()=>{
+  const app=start(),readme=source('README.md').replaceAll('**','');
+  for(const id of [...extraTracks,null]){
+    const rows=app.bank.filter(q=>!id||q.level===id);
+    const label=id?app.trackName(id):'All exams including CFA';
+    const concepts=rows.filter(q=>!q.numeric).length;
+    const values=[concepts,rows.length-concepts,rows.length].map(n=>n.toLocaleString('en-US'));
+    assert.ok(readme.includes(`| ${label} | ${values.join(' | ')} |`),`Verify ${label} ${values.join(', ')}`);
+  }
+});

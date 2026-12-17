@@ -1,12 +1,16 @@
 'use strict';
 const el=id=>document.getElementById(id);
-const dialog=el('modal'),letters='ABC',saveKey='finch-cfa-v1';
+const dialog=el('modal'),letters='ABCD',saveKey='finch-cfa-v1';
 const capitalize=s=>s[0].toUpperCase()+s.slice(1);
 const fmt=n=>n.toLocaleString('en-US');
 const day=(ago=0)=>{let d=new Date();d.setDate(d.getDate()-ago);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
 const rounds=()=>({topic:'all',practice:{},tests:null,review:null,history:[]});
 const profile=()=>({...rounds(),missed:[],saved:[],seen:{},attempts:0,correct:0});
-const defaults=()=>({version:2,level:1,mode:'Standard',daily:20,days:{},sound:true,tab:'practice',levels:[null,profile(),profile(),profile()]});
+const defaults=()=>({
+  version:3,level:1,mode:'Standard',daily:20,days:{},sound:true,tab:'practice',
+  levels:Object.fromEntries(trackIds.map(id=>[id,profile()])),
+  lastLevel:Object.fromEntries(Object.entries(programs).map(([name,ids])=>[name,ids[0]]))
+});
 const current=()=>state.levels[state.level];
 const pathways={
  pm:['trend','Bond strategies, credit risk and active equity'],
@@ -40,7 +44,11 @@ function restore(prior){
  if(!prior?.levels)return data;
  const legacy=!prior.version||prior.version===1;
  const natural=n=>Number.isSafeInteger(n)&&n>=0;
- if([1,2,3].includes(prior.level))data.level=prior.level;
+ if(trackIds.includes(prior.level))data.level=prior.level;
+ for(const [name,ids] of Object.entries(programs)){
+   if(ids.includes(prior.lastLevel?.[name]))data.lastLevel[name]=prior.lastLevel[name];
+ }
+ data.lastLevel[programOf(data.level)]=data.level;
  if(['Standard','Simple'].includes(prior.mode))data.mode=prior.mode;
  if(['practice','tests','review'].includes(prior.tab))data.tab=prior.tab;
  if(natural(prior.daily)&&prior.daily>=1&&prior.daily<=500)data.daily=prior.daily;
@@ -48,7 +56,7 @@ function restore(prior){
  for(const [date,n] of Object.entries(prior.days??{})){
    if(/^\d{4}-(?:[1-9]|1[0-2])-(?:[1-9]|[12]\d|3[01])$/.test(date)&&natural(n))data.days[date]=n;
  }
- for(const level of [1,2,3]){
+ for(const level of trackIds){
    const src=prior.levels[level],dest=data.levels[level];
    if(!src)continue;
    const valid=id=>byID.get(id)?.level===level;
@@ -76,7 +84,7 @@ function restore(prior){
 }
 function restoreRounds(src,dest,level,path,legacy){
  const allowed=t=>!path||!pathKeys.includes(t)||t===path;
- const topics=['all','new27',...topicKeys[level].filter(allowed)];
+ const topics=['all',...(isCfa(level)?['new27']:[]),...topicKeys[level].filter(allowed)];
  if(path)topics.push('core');
  if(topics.includes(src.topic))dest.topic=src.topic;
  function read(round,practiceTopic){
@@ -99,7 +107,7 @@ function restoreRounds(src,dest,level,path,legacy){
      const pick=changed?null:c.pick;
      const order=legacy&&pick===null?shuffle(c.order):c.order;
      const card={id:q.id,order,pick,graded:c.graded};
-     if(q.numeric&&pick!==null&&(legacy||c.original===true))card.original=true;
+     if(originalChoices.has(q.id)&&pick!==null&&(legacy||c.original===true))card.original=true;
      cards.push(card);used.add(q.id);
    }
    return {cards,title:practiceTopic?'Practice':'Question',topic:round.topic,index:round.index,done:round.done};
@@ -133,7 +141,7 @@ function topicLabel(t){
  if(t==='new27')return '2027 additions';
  if(t==='core')return 'Core only';
  if(t==='all')return focused()?'Core + '+pathwayLabel():'All topics';
- return topics[t];
+ return topicName(state.level,t);
 }
 const allowed=t=>!needsPathway()&&(!focused()||!pathKeys.includes(t)||t===pathway());
 const reviewIds=kind=>current()[kind].filter(id=>{
@@ -142,7 +150,7 @@ const reviewIds=kind=>current()[kind].filter(id=>{
 });
 const defaultReview=()=>reviewIds('missed').length||!reviewIds('saved').length?'missed':'saved';
 const today=()=>state.days[day()]||0;
-const xp=()=>state.levels.slice(1).reduce((sum,p)=>sum+p.correct*10,0);
+const xp=()=>Object.values(state.levels).reduce((sum,p)=>sum+p.correct*10,0);
 function streak(){let i=today()?0:1,days=0;while(state.days[day(i++)])days++;return days}
 function save(){
   state.tab=page;
@@ -186,12 +194,12 @@ const pathwayCount=n=>Math.round(n*blueprint[3].path[2]/100);
 // Round cumulative quotas with one offset so every draw totals exactly n.
 // This gives small topics a fair chance even in ten-question sets.
 function mixCounts(n,coreOnly=false){
- const rows=shuffle(Object.entries(blueprint[state.level]).filter(([key])=>!coreOnly||key!=='path'));
- const total=rows.reduce((sum,[key,range])=>sum+range[2],0);
+ const rows=shuffle(samplingTargets(state.level).filter(([key])=>!coreOnly||key!=='path'));
+ const total=rows.reduce((sum,[key,target])=>sum+target,0);
  const offset=Math.random(),counts={};
  let weight=0,assigned=0;
- for(const [key,range] of rows){
-   weight+=range[2];
+ for(const [key,percent] of rows){
+   weight+=percent;
    const target=weight===total?n:Math.floor(n*weight/total+offset);
    counts[key]=target-assigned;
    assigned=target;
@@ -208,16 +216,21 @@ function draw(n,topic,first){
    if(!groups.has(key))groups.set(key,[]);
    groups.get(key).push(q);
  }
- const firstId=first&&topic==='all'&&!focused()?['','1bond0-0','2equity0-0','3alloc0-0'][state.level]:null;
+ const firstId=first&&isCfa(state.level)&&topic==='all'&&!focused()?['','1bond0-0','2equity0-0','3alloc0-0'][state.level]:null;
  let lead=null;
  const ids=[];
  for(const [key,count] of Object.entries(mixCounts(n,topic==='core'))){
    if(!count)continue;
-   const questions=groups.get(key);
+   const questions=groups.get(key)||[];
    const fixed=firstId&&questions.some(q=>q.id===firstId);
    const selected=sample(count,questions,fixed?firstId:null);
    if(fixed||(first&&focused()&&key==='path'))lead=selected.shift();
    ids.push(...selected);
+ }
+ // A short subject pool may run out before a long mixed test is full.
+ if(ids.length+Number(!!lead)<Math.min(n,available.length)){
+   const taken=new Set([...ids,lead]);
+   ids.push(...sample(n-ids.length-Number(!!lead),available.filter(q=>!taken.has(q.id))));
  }
  return lead?[lead,...shuffle(ids)]:shuffle(ids);
 }
@@ -301,11 +314,19 @@ function pathwayPicker(){
  <span><strong>${topics[k]}</strong><small>${pathways[k][1]}</small></span>${icon('down',19)}`,'pathway','answer',k)).join('')}
  </div><div class="center explore">${btn('Explore all pathways','pathway','textlink','all')}</div>`;
 }
+function programBar(){
+ const names=Object.keys(programs);
+ return segment(names.map(name=>[name,name]),programOf(state.level),'program','programs','Choose exam');
+}
 function settings(prefix=''){
+ const program=programOf(state.level),ids=programs[program];
+ const guideName=program==='CFP'?'U.S. guide':'2027 guide';
  const t=activeTopic(),showTopic=page!=='review'&&!needsPathway();
- const choices=['all','new27',...(focused()?['core']:[]),...topicKeys[state.level].filter(allowed)];
+ const choices=['all',...(isCfa(state.level)?['new27']:[]),...(focused()?['core']:[]),...topicKeys[state.level].filter(allowed)];
  const optionLabel=k=>focused()&&k==='all'?'Core + pathway':focused()&&k===pathway()?'Pathway only':topicLabel(k);
- return `<div class="field"><div class="name">CFA level ${btn('2027 guide '+icon('info',15),'guide','edition')}</div>${segment([1,2,3].map(x=>[x,levelNames[x]]),state.level,'level','','CFA level')}</div>
+ const levelLabel=program==='FRM'?'Part':'Level';
+ return `<div class="field"><div class="name">Exam ${btn(guideName+' '+icon('info',15),'guide','edition')}</div>${programBar()}</div>
+ ${ids.length>1?`<div class="field"><div class="name">${levelLabel}</div>${segment(ids.map(id=>[id,partLabel(id)]),state.level,'level','',program+' '+levelLabel)}</div>`:''}
  ${state.level===3?`<div class="field"><label class="name" for="${prefix}pathway">Pathway</label><div class="pick">${icon(pathways[pathway()]?.[0]||'trend',19)}<select id="${prefix}pathway" data-pathway>
  ${needsPathway()?'<option value="" disabled selected>Choose a pathway</option>':''}
  ${[...pathKeys,'all'].map(k=>`<option value="${k}" ${k===pathway()?'selected':''}>${topics[k]||'All pathways'}</option>`).join('')}</select>${icon('down',18)}</div></div>`:''}
@@ -316,10 +337,11 @@ function settings(prefix=''){
 }
 const settingsLabel=()=>page==='practice'?'Practice settings':page==='tests'?'Test settings':'Review settings';
 function side(){
+ el('mobile-exams').innerHTML=programBar();
  el('goal').innerHTML=goal();
  el('settings').innerHTML=`<h2>${icon('slider',22)}${settingsLabel()}</h2>`+settings();
  const summary=needsPathway()?'Choose pathway':state.level===3&&(page==='review'||activeTopic()==='all')?pathwayLabel():page==='review'?state.mode:topicLabel(activeTopic());
- el('quick').innerHTML=`<button data-act="settings" class="context${state.level===3?' level3':''}"><b>2027 · CFA ${levelNames[state.level]}</b><span class="dot">·</span>${summary}</button>${btn(icon('slider',18)+'Settings','settings','adjust')}`;
+ el('quick').innerHTML=`<button data-act="settings" class="context${state.level===3?' level3':''}"><b>${trackName(state.level)}</b><span class="dot">·</span>${summary}</button>${btn(icon('slider',18)+'Settings','settings','adjust')}`;
 }
 const score=r=>r.cards.filter(c=>c.graded&&c.pick===0).length;
 const sectionLabel=r=>r.title==='Practice'?'Question':r.title;
@@ -332,13 +354,13 @@ function question(r){
    `<div class="feedback" role="status"><div class="lined"><h2>${icon('close',21)}Not quite</h2>${btn(state.mode==='Simple'?'Show standard':'Simplify','flip','flip')}</div>
     <p><strong>${letters[c.order.indexOf(0)]} is correct.</strong> ${state.mode==='Simple'?q.simple:q.full}</p></div>`;
  }
- return `${page==='practice'?'':`<div class="lined subhead"><div class="row">${icon(page)}${page==='tests'?'Practice test':'Review'} · ${levelNames[state.level]}</div>${btn(page==='tests'?'End test':'Back to review','exit','smallbtn')}</div>`}
+ return `${page==='practice'?'':`<div class="lined subhead"><div class="row">${icon(page)}${page==='tests'?'Test':'Review'} · ${trackName(state.level)}</div>${btn(page==='tests'?'End test':'Back to review','exit','smallbtn')}</div>`}
   <div class="progress"><label>${sectionLabel(r)} ${r.index+1} <span>of ${r.cards.length}</span></label>${track(r.index+1,r.cards.length)}
   ${tool('bookmark','bookmark',saved?'Remove bookmark':'Bookmark question',saved?'saved':'',23)}</div>
   <div class="prompt ${q.q.length>135?'long':''}">
-   <div class="topic-line"><div class="tag">${icon('trend',18)}${topics[q.topic]}</div>${q.added27?btn('New in Finch','guide','new-card'):''}</div>
+   <div class="topic-line"><div class="tag">${icon('trend',18)}${topicLabel(q.topic)}</div>${q.added27?btn('New in Finch','guide','new-card'):''}</div>
    <h1 id="question">${q.q}</h1>
-  </div><div class="answers" role="group" aria-labelledby="question">
+  </div><div class="answers${choices.length===4?' four':''}" role="group" aria-labelledby="question">
   ${c.order.map((val,i)=>{
     const picked=c.pick===val,kind=graded?(val===0?'right':picked?'wrong':''):picked?'selected':'';
     return `<button data-act="pick" data-value="${i}" class="answer ${kind}" ${graded?'disabled':''} aria-pressed="${picked}">
@@ -349,7 +371,8 @@ function question(r){
 function hints(r){
  if(!r||r.done)return '';
  const done=here(r).graded;
- return `<div class="hints">${done?'':'<div class="keys"><kbd>A</kbd><kbd>B</kbd><kbd>C</kbd><span>Select answer</span></div>'}<div class="keys"><kbd>Enter</kbd><span>${done?'Continue':'Check answer'}</span></div></div>`;
+ const keys=here(r).order.map((_,i)=>`<kbd>${letters[i]}</kbd>`).join('');
+ return `<div class="hints">${done?'':`<div class="keys">${keys}<span>Select answer</span></div>`}<div class="keys"><kbd>Enter</kbd><span>${done?'Continue':'Check answer'}</span></div></div>`;
 }
 function metrics(items){
  return `<div class="statsGrid">${items.map(([num,key])=>`<div class="statsItem"><b>${num}</b>${key}</div>`).join('')}</div>`;
@@ -357,7 +380,7 @@ function metrics(items){
 function result(r){
  const total=r.cards.length,correct=score(r),miss=total-correct,main=page==='practice'?'Another round':page==='tests'?'New test':'Back to review';
  return `<div class="result"><div class="badge">${icon('star',46)}</div><h1>${miss===0?'Perfect score!':page==='tests'?'Test complete!':page==='practice'?'Round complete!':'Review complete!'}</h1>
- <p class="desc">CFA ${levelNames[state.level]} · ${page==='review'?'Review':topicLabel(r.topic)}</p>
+ <p class="desc">${trackName(state.level)} · ${page==='review'?'Review':topicLabel(r.topic)}</p>
  ${metrics([[`${correct}/${total}`,'Correct'],[Math.round(100*correct/total)+'%','Accuracy'],['+'+10*correct,'XP']])}
  </div><div class="actions">${btn(main,'again')}${miss?btn('Retry '+miss+' mistake'+(miss===1?'':'s'),'retry','quiet'):''}</div>`;
 }
@@ -365,22 +388,22 @@ function testsPage(){
  let p=study(),available=pool().length,choices=[10,20,40].filter(n=>n<=available);
  if(available<40&&!choices.includes(available))choices.push(available);
  if(!choices.includes(size))size=choices[0];
- return `<div class="subhead"><div class="tag">${icon('tests',18)} CFA ${levelNames[state.level]}</div></div>
+ return `<div class="subhead"><div class="tag">${icon('tests',18)} ${trackName(state.level)}</div></div>
  <h1>Practice test</h1><p class="desc">Choose a length and get a score at the end. You’ll see feedback after each answer.</p>
  <div class="testopts"><div class="field"><div class="name">Number of questions</div>
  ${segment(choices.map(v=>[v,v]),size,'size','','Test length')}</div></div>
  <div class="testnote"><b>${topicLabel(p.topic)}</b><br>${focused()&&p.topic==='all'?`${size-pathwayCount(size)} core · ${pathwayCount(size)} pathway`:size+' multiple-choice questions'} · Untimed</div>
- <p class="mini" style="margin-top:14px">Independent practice questions.${state.level===3?' Level III practice excludes the written section.':''}</p>
+ <p class="mini" style="margin-top:14px">Independent practice questions.${[3,'caia2'].includes(state.level)?' Written responses are outside this practice set.':''}</p>
  ${btn('Start test','start')}
  ${p.history.length?`<h2 class="segmentTitle">Recent tests</h2>${p.history.slice(0,5).map(h=>`<p class="lined desc"><span>${h.date} · ${topicLabel(h.topic)}</span><b>${h.score}/${h.length}</b></p>`).join('')}`:''}`;
 }
 function reviewPage(){
  const items=reviewIds(reviewView),wrong=reviewView==='missed';
- return `<div class="lined subhead"><h1>Review</h1><span class="tag">CFA ${levelNames[state.level]}</span></div>
+ return `<div class="lined subhead"><h1>Review</h1><span class="tag">${trackName(state.level)}</span></div>
  ${segment([['missed',`Mistakes (${reviewIds('missed').length})`],['saved',`Saved (${reviewIds('saved').length})`]],reviewView,'reviewType','','Review list')}
  ${items.length?`${btn('Practice '+Math.min(items.length,10)+' question'+(items.length>1?'s':''),'reviewAll')}
  <div class="reviewlist">${items.slice().reverse().map(id=>{
- const q=byID.get(id);return btn(`<span class="micro">${topics[q.topic]}</span>${q.q}`,'reviewOne','',id)
+ const q=byID.get(id);return btn(`<span class="micro">${topicLabel(q.topic)}</span>${q.q}`,'reviewOne','',id)
  }).join('')}</div>`:`<div class="empty"><div class="badge">${icon(wrong?'review':'bookmark',38)}</div><h2>${wrong?'No mistakes to review':'No saved questions yet'}</h2>
  <p class="desc">${wrong?'Any question you miss stays here until you answer it correctly.':'Use the bookmark on a question to save it here.'}</p>${btn('Go to practice','nav','textlink','practice')}</div>`}`;
 }
@@ -405,7 +428,7 @@ function toggleIn(list,id,include){
 }
 function choose(i){
  const r=session();if(!r||r.done)return;
- const c=here(r);if(c.graded)return;
+ const c=here(r);if(c.graded||!Number.isInteger(i)||i<0||i>=c.order.length)return;
  c.pick=c.order[i];
  document.querySelectorAll('.answer').forEach((b,j)=>{
    const yes=i===j;
@@ -419,7 +442,7 @@ function advance(){
  const p=current(),c=here(r);
  if(c.pick===null){
    const box=document.querySelector('.answers');box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');
-   return notice('Choose A, B or C first.');
+   return notice('Choose an answer first.');
  }
  if(!c.graded){
   el('toast').classList.remove('show');
@@ -447,8 +470,29 @@ function show(title,body,type=''){
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;
 }
+const externalLink=([name,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a>`;
+function examGuide(id){
+ const track=tracks[id],program=programOf(id);
+ const questions=pool('all'),concepts=questions.filter(q=>!q.numeric).length;
+ const methods=new Set(questions.filter(q=>q.numeric).map(q=>q.family)).size;
+ const back=dialog.open&&dialog.dataset.type==='settings';
+ const rows=Object.values(track.subjects).map(([name,weight])=>`<tr><td>${name}</td><td>${weight}%</td></tr>`).join('');
+ show(trackName(id)+' guide',`<div class="guide">
+ <p>${track.intro}</p>
+ <section class="testnote"><h3>${fmt(questions.length)} exercises</h3>
+ <p>${fmt(concepts)} conceptual questions and ${fmt(questions.length-concepts)} calculation variants from ${methods} templates.</p></section>
+ <details open><summary>Finch practice mix</summary>
+ <table aria-label="Practice targets"><tbody>${rows}</tbody></table>
+ <p class="mini">These percentages guide mixed rounds and tests. Short sets round to whole questions.${program==='CAIA'?' These are Finch’s own allocations across the curriculum.':''}</p></details>
+ <p>${track.format}</p>
+ <p class="mini">Finch offers independent practice for selected learning outcomes. Check the official materials for full exam coverage.</p>
+ <h3>${track.provider} resources</h3>
+ <div class="sources">${guideSources[program].map(externalLink).join('')}</div>
+ </div>${btn(back?'Back to settings':'Done',back?'settings':'close')}`,'guide');
+}
 function guide(){
  const level=state.level;
+ if(!isCfa(level))return examGuide(level);
  const fromSettings=dialog.open&&dialog.dataset.type==='settings';
  const questions=bank.filter(q=>q.level===level&&(!focused()||!pathKeys.includes(q.topic)||q.topic===pathway()));
  const additions=questions.filter(q=>q.added27);
@@ -487,9 +531,21 @@ function mobile(){
  show(settingsLabel(),html+btn('Done','close'),'settings');
 }
 function change(act,val){
+ if(act==='program'){
+   if(!Object.hasOwn(programs,val))return;
+   val=state.lastLevel[val];
+   act='level';
+ }
+ if(act==='level'){
+   val=trackIds.find(id=>String(id)===String(val));
+   if(val===undefined)return;
+ }
  let wasSettings=dialog.open&&dialog.dataset.type==='settings';
  if(dialog.open)dialog.close();
- if(act==='level')state.level=Number(val);
+ if(act==='level'){
+   state.level=val;
+   state.lastLevel[programOf(val)]=val;
+ }
  if(act==='pathway'){
     if(state.level!==3||![...pathKeys,'all'].includes(val))return;
     const level=current();
@@ -506,7 +562,7 @@ function change(act,val){
     if(!pool(val).length)return;
     if(activeTopic()===val)return render();
     if(page==='tests'&&p.tests&&!p.tests.done&&p.tests.topic!==val){
-     render();return show('Change test topic?',`<p>This ends the open test for this level. Your answered questions still count toward the daily goal.</p>${btn('Change topic','changeTest','action',val)+btn('Keep test','close','quiet')}`);
+     render();return show('Change test topic?',`<p>This ends the open ${trackName(state.level)} test. Your answered questions still count toward the daily goal.</p>${btn('Change topic','changeTest','action',val)+btn('Keep test','close','quiet')}`);
     }
     if(page==='tests')p.tests=null;
     p.topic=val;
@@ -517,15 +573,19 @@ function change(act,val){
 }
 function showStats(){
  let p=current();
+ const refs=isCfa(state.level)?[
+    ['CFA Institute exam guide','https://www.cfainstitute.org/programs/cfa-program/candidate-resources/level-'+['','i','ii','iii'][state.level]+'-exam'],
+    ['Ethics standards','https://www.cfainstitute.org/standards/professionals/code-ethics-standards']
+ ]:guideSources[programOf(state.level)];
  const repo='https://github.com/zhiqi-mathias/Finch-CFA-Practice';
  const revision=document.querySelector('meta[name="finch-revision"]')?.content;
  const ref=/^[0-9a-f]{40}$/.test(revision)?revision:'refs/heads/main';
  show('Your progress',`<div class="goal">${goal()}</div>
- <div class="lined"><h3>All levels</h3><strong>${fmt(xp())} XP</strong></div>
+ <div class="lined"><h3>All exams</h3><strong>${fmt(xp())} XP</strong></div>
  <p>${streak()}-day streak. Answer a question each day to keep it going. Each correct answer earns 10 XP.</p>
- <h3>CFA ${levelNames[state.level]}</h3>${metrics([[fmt(p.attempts),'Attempts'],[fmt(p.correct),'Correct'],[p.attempts?Math.round(100*p.correct/p.attempts)+'%':'—','Accuracy']])}
- <p class="mini">Progress is stored in this browser. Questions are original study exercises with numerical variants. Finch is independent of CFA Institute.</p>
- <p class="mini"><a href="https://www.cfainstitute.org/programs/cfa-program/candidate-resources/level-${['','i','ii','iii'][state.level]}-exam" target="_blank" rel="noopener noreferrer">CFA Institute exam guide</a> · <a href="https://www.cfainstitute.org/standards/professionals/code-ethics-standards" target="_blank" rel="noopener noreferrer">Ethics standards</a></p>
+ <h3>${trackName(state.level)}</h3>${metrics([[fmt(p.attempts),'Attempts'],[fmt(p.correct),'Correct'],[p.attempts?Math.round(100*p.correct/p.attempts)+'%':'—','Accuracy']])}
+ <p class="mini">Progress is stored in this browser. Finch is an independent study tool with original questions and numerical variants.</p>
+ <p class="mini">${refs.map(externalLink).join(' · ')}</p>
  <p class="mini"><a href="${repo}" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="${repo}/archive/${ref}.zip">Download Finch source (ZIP)</a> · MIT license</p>
  ${btn('Reset progress','reset','quiet')}`);
 }
@@ -545,7 +605,7 @@ function run(act,val){
  case 'sound':state.sound=!state.sound;play('on');header();save();notice(state.sound?'Sound on':'Sound off');return;
  case 'stats':return showStats();
  case 'reset':
-   return show('Reset all progress?',`<p>This permanently clears your scores, streak, open rounds, bookmarks, mistakes and settings across all levels and pathways in this browser.</p>
+   return show('Reset all progress?',`<p>This permanently clears scores, streak, open rounds, bookmarks, mistakes and settings for every exam and pathway in this browser.</p>
     ${btn('Keep my progress','close')}${btn('Reset all progress','confirmReset','quiet')}`,'reset');
  case 'confirmReset':
    if(!dialog.open||dialog.dataset.type!=='reset')return;
@@ -563,7 +623,7 @@ function run(act,val){
    const fromSettings=dialog.dataset.type==='settings'&&dialog.open;
    return show('Explanations',`<h3>Standard</h3><p>See the reasoning, relevant rule or formula, and calculation after a mistake.</p><h3>Simple</h3><p>Get the same answer in a few plain words, with an easy way to remember it.</p><p>Switch at any time, even after you check an answer.</p>${btn('Got it',fromSettings?'settings':'close')}`);
  }
- case 'level':case 'pathway':case 'mode':return change(act,val);
+ case 'program':case 'level':case 'pathway':case 'mode':return change(act,val);
  case 'changeTest':dialog.close();p.tests=null;p.topic=val;break;
  case 'flip':return change('mode',state.mode==='Simple'?'Standard':'Simple');
  case 'bookmark':{
@@ -616,7 +676,7 @@ document.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||dialog.open||e.target.matches('select,input,textarea'))return;
  const c=session();if(!c||c.done)return;
  const letter=letters.indexOf(e.key.toUpperCase());
- if(letter>=0&&e.key.length===1){e.preventDefault();el('workspace').focus({preventScroll:true});choose(letter);return}
+ if(letter>=0&&letter<here(c).order.length&&e.key.length===1){e.preventDefault();el('workspace').focus({preventScroll:true});choose(letter);return}
  if(e.key==='Enter'){
    const target=document.activeElement?.dataset.act;
    if(target&&target!=='advance'&&target!=='pick')return;

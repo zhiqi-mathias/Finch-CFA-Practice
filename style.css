@@ -316,3 +316,31 @@ dialog[data-type=guide]{width:min(470px,94vw)}
  .new-card{padding:4px 8px}
  dialog[data-type=guide]{padding:20px}
 }
+
+/* The exam switch stays visible even when the settings move into a dialog. */
+.mobile-exams{display:none}
+.programs button{letter-spacing:.015em;font-size:.9rem}
+.settings .field+.field,dialog[data-type=settings] .field+.field{margin-top:15px}
+.settings h2{margin-bottom:18px}
+.settings .name{margin-bottom:6px}
+.tag svg{flex-shrink:0}
+.answer>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+.answers.four{gap:12px}
+.four .answer{min-height:60px;padding-block:11px}
+@media(max-width:850px){
+ .mobile-exams{display:block;width:100%;grid-column:1/-1;grid-row:1}
+ .mobile-exams .programs{background:#e7ecf7;padding:5px;border-radius:15px}
+ .mobile-exams .programs button{min-height:42px;font-size:1rem}
+}
+@media(min-width:681px) and (max-width:850px){
+ main{grid-template-rows:auto auto auto}
+ .quick,main aside{grid-row:2}
+ .maincol{grid-row:3}
+}
+@media(max-width:680px){
+ .answers.four{gap:10px}
+ .four .answer{min-height:54px;padding-block:10px}
+ .subhead .row{flex-wrap:wrap;gap:5px}
+ .subhead .smallbtn{flex-shrink:0}
+ .mobile-exams .programs button{font-size:.94rem}
+}
