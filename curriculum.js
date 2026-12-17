@@ -250,108 +250,172 @@ manager|A firm follows selected recommendations of the Asset Manager Code but ma
 // distinct prompts per family and rejects collisions after rounding.
 drill(1,'quant','%',(a,b,c)=>{
  const s=5+a,t=15+b,x=s*s,y=t*t;
- return [`Two assets have zero correlation and annual volatilities of ${s}% and ${t}%. What weight in the less volatile asset minimizes portfolio variance?`,100*y/(x+y),100*x/(x+y),100*t/(s+t),
- `For uncorrelated returns the minimum-variance weight on the first asset equals the other variance divided by the sum of variances. Here, ${y} ÷ (${x} + ${y}) = #.`,`Square both volatilities. Divide the larger square by their sum to get # in the safer asset.`];
+ return [`Two assets have zero correlation and annual volatilities of ${s}% and ${t}%. What weight in the less volatile asset minimizes portfolio variance?`,
+    100*y/(x+y),100*x/(x+y),100*t/(s+t),
+    100*y/(y+x/2),100*Math.sqrt(y/(x+y)),
+    `For uncorrelated returns the minimum-variance weight on the first asset equals the other variance divided by the sum of variances. Here, ${y} ÷ (${x} + ${y}) = #.`,
+    `Square both volatilities. Divide the larger square by their sum to get # in the safer asset.`];
 });
 drill(1,'quant','%',(a,b,c)=>{
  const s=5+a,t=17+b,w=(c+3)/20,r=.25,x=w*s,y=(1-w)*t;
- return [`A portfolio invests ${(c+3)*5}% in an asset with ${s}% volatility and the balance in one with ${t}% volatility. The correlation is 0.25. What is portfolio volatility?`,Math.sqrt(x*x+y*y+2*r*x*y),x+y,Math.sqrt(x*x+y*y),
- `Weighted volatilities are ${x.toFixed(2)}% and ${y.toFixed(2)}%. Take the square root of the sum of their squares plus twice their product times 0.25. This gives #.`,`Include how the assets move together before taking the square root. The combined risk is #.`];
+ return [`A portfolio invests ${(c+3)*5}% in an asset with ${s}% volatility and the balance in one with ${t}% volatility. The correlation is 0.25. What is portfolio volatility?`,
+    Math.sqrt(x*x+y*y+2*r*x*y),x+y,Math.sqrt(x*x+y*y),
+    Math.sqrt(x*x+y*y-2*r*x*y),Math.sqrt(w*s*s+(1-w)*t*t),
+    `Weighted volatilities are ${x.toFixed(2)}% and ${y.toFixed(2)}%. Take the square root of the sum of their squares plus twice their product times 0.25. This gives #.`,
+    `Include how the assets move together before taking the square root. The combined risk is #.`];
 });
 drill(1,'quant','%',(a,b,c)=>{
  const base=a+1,slope=(b+4)/10,r=c+2;
- return [`A fitted monthly return model uses an intercept of ${base}% and a slope of ${slope} on market return. For a market return of ${r}%, what is the predicted return?`,base+slope*r,slope*r,base+r,
- `The fitted value is intercept plus slope times the explanatory variable. The forecast is ${base}% + ${slope} × ${r}% = #.`,`Scale the market move by ${slope}, then add the starting ${base}% to get #.`];
+ return [`A fitted monthly return model uses an intercept of ${base}% and a slope of ${slope} on market return. For a market return of ${r}%, what is the predicted return?`,
+    base+slope*r,slope*r,base+r,
+    base,base+slope+r,base+slope*(r+base),base+slope*r+r,
+    `The fitted value is intercept plus slope times the explanatory variable. The forecast is ${base}% + ${slope} × ${r}% = #.`,
+    `Scale the market move by ${slope}, then add the starting ${base}% to get #.`];
 });
 drill(1,'quant','%',(a,b,c)=>{
  const bad=10+a,good=90+b,hits=bad*8,miss=good*2;
- return [`A screen examines ${bad*10} defaulted and ${good*10} performing loans. It flags 80% of defaults and 20% of performing loans. What fraction of all flagged loans defaulted?`,100*hits/(hits+miss),80,100*bad/(bad+good),
- `There are ${hits} true flags and ${miss} false flags. The conditional default rate is ${hits} ÷ ${hits+miss} = #.`,`Count the defaults among flags only. That is ${hits} out of ${hits+miss}, or #.`];
+ return [`A screen examines ${bad*10} defaulted and ${good*10} performing loans. It flags 80% of defaults and 20% of performing loans. What fraction of all flagged loans defaulted?`,
+    100*hits/(hits+miss),80,100*bad/(bad+good),
+    100*hits/(10*(bad+good)),100*hits/miss,
+    `There are ${hits} true flags and ${miss} false flags. The conditional default rate is ${hits} ÷ ${hits+miss} = #.`,
+    `Count the defaults among flags only. That is ${hits} out of ${hits+miss}, or #.`];
 });
 drill(1,'quant','%',(a,b,c)=>{
  const x=a+2,y=b+12,w=10*c;
- return [`A two-stock capitalization-weighted index starts with ${w}% in A. A earns ${x}% and B earns ${y}% with no rebalancing or cash flows. What is the index return?`,(w*x+(100-w)*y)/100,(x+y)/2,((100-w)*x+w*y)/100,
- `Weight each stock’s return by its initial market share. ${w}% × ${x}% + ${100-w}% × ${y}% = #.`,`A gets ${w}% of the weight and B gets the rest. The weighted result is #.`];
+ return [`A two-stock capitalization-weighted index starts with ${w}% in A. A earns ${x}% and B earns ${y}% with no rebalancing or cash flows. What is the index return?`,
+    (w*x+(100-w)*y)/100,(x+y)/2,((100-w)*x+w*y)/100,
+    x,y,w*x/100,x+y,
+    `Weight each stock’s return by its initial market share. ${w}% × ${x}% + ${100-w}% × ${y}% = #.`,
+    `A gets ${w}% of the weight and B gets the rest. The weighted result is #.`];
 });
 drill(1,'econ','',(a,b,c)=>{
  let x=1+a/10,y=90+5*b;
- return [`One euro buys ${x.toFixed(2)} US dollars. One US dollar buys ${y} yen. Ignoring spreads, how many yen buy one euro?`,x*y,y/x,y,
- `Follow the conversion through dollars. ${x.toFixed(2)} dollars per euro × ${y} yen per dollar = # yen per euro.`,`Exchange euros for dollars, then dollars for yen. Multiply the rates to get # yen.`];
+ return [`One euro buys ${x.toFixed(2)} US dollars. One US dollar buys ${y} yen. Ignoring spreads, how many yen buy one euro?`,
+    x*y,y/x,y,
+    x*x*y,(x+1)*y,
+    `Follow the conversion through dollars. ${x.toFixed(2)} dollars per euro × ${y} yen per dollar = # yen per euro.`,
+    `Exchange euros for dollars, then dollars for yen. Multiply the rates to get # yen.`];
 });
 drill(1,'equity','$',(a,b,c)=>{
  const high=70+2*a,low=25+b,p=(c+2)*5;
- return [`An analyst estimates a share’s present value at $${high} in an expansion and $${low} otherwise. If expansion has a ${p}% probability, what is the probability-weighted value today?`,(p*high+(100-p)*low)/100,(high+low)/2,((100-p)*high+p*low)/100,
- `Both figures are already present values. Multiply $${high} by ${p}% and $${low} by ${100-p}% and add to obtain #.`,`Give each possible price its chance of occurring. The average is #.`];
+ return [`An analyst estimates a share’s present value at $${high} in an expansion and $${low} otherwise. If expansion has a ${p}% probability, what is the probability-weighted value today?`,
+    (p*high+(100-p)*low)/100,(high+low)/2,((100-p)*high+p*low)/100,
+    low,high,p*high/100,high+low,
+    `Both figures are already present values. Multiply $${high} by ${p}% and $${low} by ${100-p}% and add to obtain #.`,
+    `Give each possible price its chance of occurring. The average is #.`];
 });
 drill(1,'equity','$',(a,b,c)=>{
  const dividend=(4+a)/2,rate=b+3;
- return [`A noncallable, nonconvertible preferred share pays a fixed annual dividend of $${dividend.toFixed(2)} forever, starting one year from now. At a required return of ${rate}%, what is the value per share?`,100*dividend/rate,100*dividend/rate+dividend,100*dividend/rate/(1+rate/100),
- `The dividends form an ordinary perpetuity. Divide the annual dividend of $${dividend.toFixed(2)} by ${rate}% to get #. The first dividend is already included.`,`Divide the yearly dividend by the required return as a decimal. The share is worth #.`];
+ return [`A noncallable, nonconvertible preferred share pays a fixed annual dividend of $${dividend.toFixed(2)} forever, starting one year from now. At a required return of ${rate}%, what is the value per share?`,
+    100*dividend/rate,100*dividend/rate+dividend,100*dividend/rate/(1+rate/100),
+    100*dividend/rate-dividend,100*dividend/rate+2*dividend,
+    `The dividends form an ordinary perpetuity. Divide the annual dividend of $${dividend.toFixed(2)} by ${rate}% to get #. The first dividend is already included.`,
+    `Divide the yearly dividend by the required return as a decimal. The share is worth #.`];
 });
 drill(1,'equity','%',(a,b,c)=>{
  let rf=2+a,market=(b+4)/10,style=c/10;
- return [`A two-factor model uses a ${rf}% risk-free rate, a market premium of 5% and a value premium of 3%. Exposures are ${market} and ${style}, respectively. What total return is required?`,rf+market*5+style*3,rf+market*5,rf+market*5-style*3,
- `Add each priced exposure to the risk-free rate. ${rf}% + ${market} × 5% + ${style} × 3% = #.`,`Add both risk rewards to the safe return for #.`];
+ return [`A two-factor model uses a ${rf}% risk-free rate, a market premium of 5% and a value premium of 3%. Exposures are ${market} and ${style}, respectively. What total return is required?`,
+    rf+market*5+style*3,rf+market*5,rf+market*5-style*3,
+    rf+5+3,rf+market*5+3,rf+market*5+style*3+rf,market*5+style*3,
+    `Add each priced exposure to the risk-free rate. ${rf}% + ${market} × 5% + ${style} × 3% = #.`,
+    `Add both risk rewards to the safe return for #.`];
 });
 drill(1,'equity','$ million',(a,b,c)=>{
  let revenue=100+a*20,g=3+b,m=10+c,forecast=revenue*(1+g/100);
- return [`A firm has $${revenue}m in sales. Next year unit volume rises ${g}% with unchanged prices. Forecast operating margin is ${m}%. What operating profit does the forecast imply?`,forecast*m/100,revenue*m/100,forecast*(1-m/100),
- `Sales rise with volume to $${forecast.toFixed(2)}m. Applying the forecast operating margin of ${m}% gives #.`,`Grow sales by ${g}% and keep ${m}% as operating profit. That gives #.`];
+ return [`A firm has $${revenue}m in sales. Next year unit volume rises ${g}% with unchanged prices. Forecast operating margin is ${m}%. What operating profit does the forecast imply?`,
+    forecast*m/100,revenue*m/100,forecast*(1-m/100),
+    forecast*m/100*(1+g/100),forecast*g/100,forecast-revenue,
+    `Sales rise with volume to $${forecast.toFixed(2)}m. Applying the forecast operating margin of ${m}% gives #.`,
+    `Grow sales by ${g}% and keep ${m}% as operating profit. That gives #.`];
 });
 drill(1,'equity','$',(a,b,c)=>{
  let d=a+1,k=b+8,g=c/2;
- return [`A company just paid $${d} per share. Dividends are forecast to grow ${g}% forever. At a ${k}% cost of equity, what is the constant-growth value per share?`,d*(100+g)/(k-g),100*d/(k-g),d*(100+g)/k,
- `First grow the dividend just paid by ${g}%. Divide that next dividend by the spread between ${k}% and ${g}%. The present value is #.`,`Use next year’s dividend over the return minus growth. Value is #.`];
+ return [`A company just paid $${d} per share. Dividends are forecast to grow ${g}% forever. At a ${k}% cost of equity, what is the constant-growth value per share?`,
+    d*(100+g)/(k-g),100*d/(k-g),d*(100+g)/k,
+    d*(100+g)/(k-g)*(1+g/100),d*(100+g)/(k-g)+d,d*(100+g)/(k-g)/(1-k/100),d*(100+g)/(k+g),
+    `First grow the dividend just paid by ${g}%. Divide that next dividend by the spread between ${k}% and ${g}%. The present value is #.`,
+    `Use next year’s dividend over the return minus growth. Value is #.`];
 });
 drill(1,'deriv','$',(a,b,c)=>{
  const s=50+a*5,p=b+1,pv=s-c;
- return [`A non-dividend stock trades at $${s}. A European put costs $${p}. The present value of its strike is $${pv}. What should a European call with the same strike and expiry cost?`,s+p-pv,s-pv,p,
- `Put–call parity gives call plus discounted strike equal to stock plus put. The call costs $${s} + $${p} − $${pv} = #.`,`Add the stock and put, then subtract today’s value of the strike. The call is worth #.`];
+ return [`A non-dividend stock trades at $${s}. A European put costs $${p}. The present value of its strike is $${pv}. What should a European call with the same strike and expiry cost?`,
+    s+p-pv,s-pv,p,
+    s+p,s+p-pv+p,
+    `Put–call parity gives call plus discounted strike equal to stock plus put. The call costs $${s} + $${p} − $${pv} = #.`,
+    `Add the stock and put, then subtract today’s value of the strike. The call is worth #.`];
 });
 drill(2,'quant','',(a,b,c)=>{
  const x=.1*a,y=b+1,z=10+c;
- return [`A stationary AR(1) process has an intercept of ${y} and lag coefficient ${x.toFixed(1)}. Its latest observation is ${z}. What is its long-run mean?`,y/(1-x),y+x*z,y/(1+x),
- `At the long-run mean the current and lagged expectations coincide. Divide ${y} by 1 − ${x.toFixed(1)} to obtain #. The latest observation affects short-term forecasts.`,`Solve for the level that repeats itself. ${y} divided by ${(1-x).toFixed(1)} gives #.`];
+ return [`A stationary AR(1) process has an intercept of ${y} and lag coefficient ${x.toFixed(1)}. Its latest observation is ${z}. What is its long-run mean?`,
+    y/(1-x),y+x*z,y/(1+x),
+    y,y/(1-x)**2,(y+z)/(1-x),
+    `At the long-run mean the current and lagged expectations coincide. Divide ${y} by 1 − ${x.toFixed(1)} to obtain #. The latest observation affects short-term forecasts.`,
+    `Solve for the level that repeats itself. ${y} divided by ${(1-x).toFixed(1)} gives #.`];
 });
 drill(2,'report','%',(a,b,c)=>{
  let eq=50+a*5,assets=500+50*b,inc=10*c;
- return [`A bank has $${eq}m of CET1 capital and $${assets}m of risk-weighted assets. A new exposure adds $${inc}m to risk-weighted assets without changing capital. What is the new CET1 ratio?`,100*eq/(assets+inc),100*eq/assets,100*(eq+inc)/(assets+inc),
- `CET1 capital stays at $${eq}m. Divide by the updated risk-weighted assets of $${assets+inc}m to obtain #.`,`The capital stays the same while the denominator grows. The new ratio is #.`];
+ return [`A bank has $${eq}m of CET1 capital and $${assets}m of risk-weighted assets. A new exposure adds $${inc}m to risk-weighted assets without changing capital. What is the new CET1 ratio?`,
+    100*eq/(assets+inc),100*eq/assets,100*(eq+inc)/(assets+inc),
+    100*eq/(assets+2*inc),100*eq/(assets+inc+eq),100*(eq-inc)/(assets+inc),
+    `CET1 capital stays at $${eq}m. Divide by the updated risk-weighted assets of $${assets+inc}m to obtain #.`,
+    `The capital stays the same while the denominator grows. The new ratio is #.`];
 });
 drill(2,'equity','$ million',(a,b,c)=>{
  let fcff=100+a*10,interest=10+b,borrow=5*c;
- return [`Free cash flow to the firm is $${fcff}m. Pretax interest is $${interest}m, the tax rate is 25% and net borrowing is $${borrow}m. With no preferred stock, what is free cash flow to equity?`,fcff-.75*interest+borrow,fcff-interest+borrow,fcff-.75*interest-borrow,
- `Deduct after-tax interest, then add net borrowing. ${fcff} − ${interest} × 0.75 + ${borrow} gives #.`,`Subtract interest after the tax benefit and add new net debt. Equity gets #.`];
+ return [`Free cash flow to the firm is $${fcff}m. Pretax interest is $${interest}m, the tax rate is 25% and net borrowing is $${borrow}m. With no preferred stock, what is free cash flow to equity?`,
+    fcff-.75*interest+borrow,fcff-interest+borrow,fcff-.75*interest-borrow,
+    fcff+borrow,fcff+.75*interest+borrow,fcff-.75*interest,
+    `Deduct after-tax interest, then add net borrowing. ${fcff} − ${interest} × 0.75 + ${borrow} gives #.`,
+    `Subtract interest after the tax benefit and add new net debt. Equity gets #.`];
 });
 drill(2,'port','%',(a,b,c)=>{
  const mu=a/10,sd=1+b/5;
- return [`A normal one-day return has mean ${mu.toFixed(1)}% and volatility ${sd.toFixed(1)}%. Using 1.645, what is 95% one-day parametric VaR as a positive loss percentage?`,1.645*sd-mu,1.645*sd+mu,1.645*sd,
- `The lower 5% return quantile equals the mean minus 1.645 standard deviations. Negate that return to express the loss as #.`,`Take 1.645 times volatility and subtract the mean to find a loss threshold of #.`];
+ return [`A normal one-day return has mean ${mu.toFixed(1)}% and volatility ${sd.toFixed(1)}%. Using 1.645, what is 95% one-day parametric VaR as a positive loss percentage?`,
+    1.645*sd-mu,1.645*sd+mu,1.645*sd,
+    sd-mu,1.282*sd-mu,
+    `The lower 5% return quantile equals the mean minus 1.645 standard deviations. Negate that return to express the loss as #.`,
+    `Take 1.645 times volatility and subtract the mean to find a loss threshold of #.`];
 });
 
 drill(3,'perf',' bp',(a,b,c)=>{
  const w=5+2*a,p=10+b,r=c;
- return [`A sector has a ${w}% benchmark weight. Its portfolio return is ${p}% and its benchmark return is ${r}%. What is its pure selection effect in basis points under three-part Brinson attribution?`,w*(p-r),w*p,100*(p-r),
- `Pure selection uses the benchmark weight times the within-sector return gap. ${w}% × (${p}% − ${r}%) = # after converting to basis points.`,`Weight the ${p-r} percentage point return gap by the benchmark’s sector share. That gives #.`];
+ return [`A sector has a ${w}% benchmark weight. Its portfolio return is ${p}% and its benchmark return is ${r}%. What is its pure selection effect in basis points under three-part Brinson attribution?`,
+    w*(p-r),w*p,100*(p-r),
+    w*r,-w*(p-r),w*(p-r)/100,
+    `Pure selection uses the benchmark weight times the within-sector return gap. ${w}% × (${p}% − ${r}%) = # after converting to basis points.`,
+    `Weight the ${p-r} percentage point return gap by the benchmark’s sector share. That gives #.`];
 });
 drill(3,'risk','%',(a,b,c)=>{
  const v=20+5*a,hedge=5+b,extra=c;
- return [`A portfolio has ${v}m units of foreign currency exposure. It sells ${hedge}m units forward, then sells another ${extra}m. What fraction of the unchanged exposure is hedged?`,100*(hedge+extra)/v,100*hedge/v,100*(v-hedge-extra)/v,
- `Both forward sales offset the same currency exposure. Divide ${hedge+extra}m by ${v}m to get a hedge ratio of #.`,`Add the two sales and divide by the original exposure. That covers #.`];
+ return [`A portfolio has ${v}m units of foreign currency exposure. It sells ${hedge}m units forward, then sells another ${extra}m. What fraction of the unchanged exposure is hedged?`,
+    100*(hedge+extra)/v,100*hedge/v,100*(v-hedge-extra)/v,
+    100*extra/v,100*(hedge+extra)/(v+hedge),100*(hedge+extra)/(v-extra),100*(hedge+extra)/(v-hedge),
+    `Both forward sales offset the same currency exposure. Divide ${hedge+extra}m by ${v}m to get a hedge ratio of #.`,
+    `Add the two sales and divide by the original exposure. That covers #.`];
 });
 drill(3,'pm','%',(a,b,c)=>{
  const x=a+5,y=b+5,z=c+1,w=x+y-z;
- return [`The only active weights in a fully invested portfolio relative to its benchmark are +${x}%, +${y}%, −${z}% and −${w}%. What is active share?`,x+y,2*(x+y),(x+y)/2,
- `Active share is half the sum of absolute weight differences. (${x} + ${y} + ${z} + ${w}) ÷ 2 = #. This counts each reallocated percentage point once.`,`Add the overweights to get #. The underweights fund the same shift.`];
+ return [`The only active weights in a fully invested portfolio relative to its benchmark are +${x}%, +${y}%, −${z}% and −${w}%. What is active share?`,
+    x+y,2*(x+y),(x+y)/2,
+    x,x+y+z,
+    `Active share is half the sum of absolute weight differences. (${x} + ${y} + ${z} + ${w}) ÷ 2 = #. This counts each reallocated percentage point once.`,
+    `Add the overweights to get #. The underweights fund the same shift.`];
 });
 drill(3,'private','×',(a,b,c)=>{
  const capital=40+a*5,cash=10+b*5,nav=10+c*5;
- return [`A private fund has received $${capital}m from investors, returned $${cash}m in cash and reports $${nav}m of residual value. What is its distributions-to-paid-in multiple?`,cash/capital,(cash+nav)/capital,nav/capital,
- `DPI measures cumulative cash distributed relative to paid-in capital. Divide ${cash} by ${capital} to get #. Residual value belongs in RVPI and TVPI.`,`Count only what investors received back. Cash divided by contributions gives #.`];
+ return [`A private fund has received $${capital}m from investors, returned $${cash}m in cash and reports $${nav}m of residual value. What is its distributions-to-paid-in multiple?`,
+    cash/capital,(cash+nav)/capital,nav/capital,
+    cash/(capital+nav),cash/(capital+cash),1+cash/capital,
+    withMistake(`DPI measures cumulative cash distributed relative to paid-in capital. Divide ${cash} by ${capital} to get #.`,(cash+nav)/capital,
+    `Including the remaining value gives a TVPI of @.`),
+    `Count only what investors received back. Cash divided by contributions gives #.`];
 });
 drill(3,'wealth','$',(a,b,c)=>{
  let goal=100000+5000*a,t=b+1,inf=c+1;
- return [`A family wants a gift in ${t} years that buys what $${goal} buys today. With ${inf}% annual inflation compounded yearly, what nominal gift is needed?`,goal*(1+inf/100)**t,goal*(1+inf*t/100),goal/(1+inf/100)**t,
- `Compound the current purchasing-power target at the inflation rate. $${goal} × ${(1+inf/100).toFixed(2)}^${t} = #.`,`Raise the gift each year with prices to reach #.`];
+ return [`A family wants a gift in ${t} years that buys what $${goal} buys today. With ${inf}% annual inflation compounded yearly, what nominal gift is needed?`,
+    goal*(1+inf/100)**t,goal*(1+inf*t/100),goal/(1+inf/100)**t,
+    goal*(1+inf/100)**(t+1),goal*(1+inf/100)**(2*t),goal,
+    `Compound the current purchasing-power target at the inflation rate. $${goal} × ${(1+inf/100).toFixed(2)}^${t} = #.`,
+    `Raise the gift each year with prices to reach #.`];
 });
 for(const q of bank.slice(addedStart)) q.added27=true;

@@ -12,7 +12,7 @@ const reviewLists={
 };
 const profile=()=>({...rounds(),missed:[],guessed:[],saved:[],seen:{},attempts:0,correct:0});
 const defaults=()=>({
-  version:3,level:1,mode:'Standard',daily:20,days:{},sound:true,tab:'practice',
+  version:4,level:1,mode:'Standard',daily:20,days:{},sound:true,tab:'practice',
   levels:Object.fromEntries(trackIds.map(id=>[id,profile()])),
   lastLevel:Object.fromEntries(Object.entries(programs).map(([name,ids])=>[name,ids[0]]))
 });
@@ -73,21 +73,21 @@ function restore(prior){
    for(const [id,time] of Object.entries(src.seen??{})){
      if(valid(id)&&natural(time)&&(!legacy||migratedId(id)===id))dest.seen[id]=time;
    }
-   restoreRounds(src,dest,level,'',legacy);
+   restoreRounds(src,dest,level,'',legacy,prior.version<4);
    if(level===3){
      if([...pathKeys,'all'].includes(src.pathway))dest.pathway=src.pathway;
      dest.paths={};
      for(const path of pathKeys){
        if(src.paths?.[path]||path===dest.pathway){
          dest.paths[path]=rounds();
-         restoreRounds(src.paths?.[path]??{},dest.paths[path],level,path,legacy);
+         restoreRounds(src.paths?.[path]??{},dest.paths[path],level,path,legacy,prior.version<4);
        }
      }
    }
  }
  return data;
 }
-function restoreRounds(src,dest,level,path,legacy){
+function restoreRounds(src,dest,level,path,legacy,olderChoices){
  const allowed=t=>!path||!pathKeys.includes(t)||t===path;
  const topics=['all',...(isCfa(level)?['new27']:[]),...topicKeys[level].filter(allowed)];
  if(path)topics.push('core');
@@ -101,8 +101,9 @@ function restoreRounds(src,dest,level,path,legacy){
      if(typeof c?.id!=='string')return null;
      const id=legacy?c.id.replace(/^(.+)(?=-\d+$)/,family=>replacements.get(family)??family):c.id;
      const q=byID.get(id),i=cards.length,t=round.topic;
+     const moved=t==='cvol'&&q?.family==='caia2:currency-compounded-return'&&(olderChoices||c.moved===true);
      if(!q||q.level!==level||!allowed(q.topic)||used.has(q.id)||
-        !(t==='all'||t===q.topic||(t==='core'&&!pathKeys.includes(q.topic))||(t==='new27'&&q.added27)))return null;
+        !(moved||t==='all'||t===q.topic||(t==='core'&&!pathKeys.includes(q.topic))||(t==='new27'&&q.added27)))return null;
      if(!Array.isArray(c.order)||c.order.length!==q.choices.length||!q.choices.every((_,k)=>c.order.includes(k))||
         (c.pick!==null&&!c.order.includes(c.pick))||typeof c.graded!=='boolean'||
         (c.graded&&c.pick===null)||((i<round.index||round.done)&&!c.graded)||
@@ -112,7 +113,16 @@ function restoreRounds(src,dest,level,path,legacy){
      const pick=changed?null:c.pick;
      const order=legacy&&pick===null?shuffle(c.order):c.order;
      const card={id:q.id,order,pick,graded:c.graded};
-     if(originalChoices.has(q.id)&&pick!==null&&(legacy||c.original===true))card.original=true;
+     if(moved)card.moved=true;
+     if(q.numeric&&pick!==null){
+       if(isCfa(level)&&(legacy||c.original===true))card.original=true;
+       else if(olderChoices||c.earlier===true){
+         // A saved index no longer identifies a specific wrong number.
+         // Keep the grade, but never assign a new distractor to that attempt.
+         if(c.graded)card.earlier=true;
+         else card.pick=null;
+       }
+     }
      cards.push(card);used.add(q.id);
    }
    return {cards,title:practiceTopic?'Practice':'Question',topic:round.topic,index:round.index,done:round.done};
@@ -351,12 +361,20 @@ function side(){
 }
 const correctCard=c=>c.graded&&c.pick===0;
 const score=r=>r.cards.filter(correctCard).length;
-const explanation=q=>state.mode==='Simple'?q.simple:q.full;
+function explanation(q,selected){
+ if(state.mode==='Simple')return q.simple;
+ return q.full+(q.mistake&&selected===q.mistake.value?' '+q.mistake.reason:'');
+}
+function questionFor(card){
+ const q=byID.get(card.id);
+ if(card.earlier&&q.family==='cfp:tax-equivalent-yield')return earlierYieldExample(q);
+ return q;
+}
 const flipLabel=()=>state.mode==='Simple'?'Show standard':'Simplify';
 const sectionLabel=r=>r.title==='Practice'?'Question':r.title;
 function question(r){
- let c=here(r),q=byID.get(c.id),saved=current().saved.includes(c.id),good=c.pick===0,graded=c.graded;
- const choices=c.original?originalChoices.get(c.id):q.choices;
+ let c=here(r),q=questionFor(c),saved=current().saved.includes(c.id),good=c.pick===0,graded=c.graded;
+ const choices=c.original?choiceSources.get(c.id).base:q.choices;
  let feedback='';
  if(graded){
   feedback=good?`<div class="feedback ok lined">
@@ -364,7 +382,7 @@ function question(r){
     ${btn(icon('practice',18)+'Show explanation','explain','explain-link')}
    </div>`:
    `<div class="feedback" role="status"><div class="lined"><h2>${icon('close',21)}Not quite</h2>${btn(flipLabel(),'flip','flip')}</div>
-    <p><strong>${letters[c.order.indexOf(0)]} is correct.</strong> ${explanation(q)}</p></div>`;
+    <p><strong>${letters[c.order.indexOf(0)]} is correct.</strong> ${explanation(q,c.earlier?null:choices[c.pick])}</p></div>`;
  }
  return `${page==='practice'?'':`<div class="lined subhead"><div class="row">${icon(page)}${page==='tests'?'Test':'Review'} · ${trackName(state.level)}</div>${btn(page==='tests'?'End test':'Back to review','exit','smallbtn')}</div>`}
   <div class="progress"><label>${sectionLabel(r)} ${r.index+1} <span>of ${r.cards.length}</span></label>${track(r.index+1,r.cards.length)}
@@ -372,8 +390,10 @@ function question(r){
   <div class="prompt ${q.q.length>135?'long':''}">
    <div class="topic-line"><div class="tag">${icon('trend',18)}${topicLabel(q.topic)}</div>${q.added27?btn('New in Finch','guide','new-card'):''}</div>
    <h1 id="question">${q.q}</h1>
-  </div><div class="answers${choices.length===4?' four':''}" role="group" aria-labelledby="question">
+  </div>${c.earlier?'<p class="mini">Answer choices have changed since this attempt. Your score is saved. Only the correct answer is shown.</p>':''}
+  <div class="answers${choices.length===4?' four':''}" role="group" aria-labelledby="question">
   ${c.order.map((val,i)=>{
+    if(c.earlier&&val!==0)return '';
     const picked=c.pick===val,kind=graded?(val===0?'right':picked?'wrong':''):picked?'selected':'';
     return `<button data-act="pick" data-value="${i}" class="answer ${kind}" ${graded?'disabled':''} aria-pressed="${picked}">
     <span class="key">${letters[i]}</span><span>${choices[val]}</span>${kind?`<span class="mark">${icon(kind==='wrong'?'close':'check',21)}</span>`:''}</button>`
@@ -496,7 +516,7 @@ function answersToExplain(r){
 function showCorrect(index=0,focus=''){
  const r=session(),cards=answersToExplain(r),card=cards[index];
  if(!card)return;
- const q=byID.get(card.id),letter=letters[card.order.indexOf(0)];
+ const q=questionFor(card),letter=letters[card.order.indexOf(0)];
  const marked=current().guessed.includes(card.id);
  const many=cards.length>1,last=index===cards.length-1;
  const number=c=>'Question '+(r.cards.indexOf(c)+1);

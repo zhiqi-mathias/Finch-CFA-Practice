@@ -149,6 +149,28 @@ function readNumber(value){
   assert.ok(match,'Invalid number '+value);
   return {number:Number(match[1]+match[2]),unit:value.replace(/[-−,\d.]/g,''),precision:match[2].split('.')[1]?.length||0};
 }
+// Compare final display values independently of the generator. A zero key
+// still requires distinct choices at the stated precision.
+function checkAlternatives(q,source){
+  const [key,...others]=q.choices.map(text=>readNumber(text).number);
+  others.forEach((n,i)=>{
+    const text=q.choices[i+1];
+    assert.ok(n!==key&&Math.abs(key-n)+1e-10>=0.02*Math.abs(key),
+      `${q.id} rounds too close to the answer (${text} vs ${q.choices[0]})`);
+    assert.ok(source?.alternatives.includes(text),q.id+' untraceable alternative '+text);
+  });
+  if(q.mistake){
+    const {value,reason}=q.mistake;
+    assert.ok(q.choices.slice(1).includes(value)&&reason.includes(value),q.id+' explanation refers to an absent option');
+  }
+}
+// IRS Revenue Procedure 2026-35, ordinary individual rates, by tax year.
+// https://www.irs.gov/pub/irs-drop/rp-26-35.pdf
+const individualRates=new Map([[2027,[10,12,22,24,32,35,37]]]);
+function checkRate(year,rate,id){
+  assert.ok(individualRates.has(year),id+' missing reference schedule for '+year);
+  assert.ok(individualRates.get(year).includes(rate),id+' invalid statutory marginal rate '+rate);
+}
 function checkLanguage(q){
   const text=[q.q,q.full,q.simple].join(' ');
   assert.doesNotMatch(text,/\b(?:gain|profit|increase|growth|appreciation|rise|upside) (?:of |is |by )?[-−]\$?\d|\b(?:earn|gain|rise by|increase by)s? [-−]\$?\d/i,q.id);
@@ -174,6 +196,62 @@ module.exports=function quality(start,source){
   const objectives=new Map([...rows,...app.studyObjectives]);
   const {bank}=app;
   const numeric=bank.filter(q=>q.numeric),conceptual=bank.filter(q=>!q.numeric);
+  test('each calculation template supplies all promised input combinations or fails before registration',()=>{
+    for(const [family,items] of groups(numeric,q=>q.family)){
+      assert.equal(new Set(items.map(q=>q.q)).size,48,family);
+      assert.equal(items.length,48,family);
+    }
+    const count=bank.length;
+    const short=a=>['Only '+a,100,80,120,150,'Result #','Short #'];
+    assert.throws(()=>app.studyCalc('cfp','tax','short','%',short,()=>100),/produced 9 .*expected 48/);
+    assert.throws(()=>app.drill(1,'quant','%',a=>['Only '+a,1,2,3,'Long #','Short #']),/produced 9 .*expected 48/);
+    assert.equal(bank.length,count);
+    assert.ok(!app.studyObjectives.has('cfp:short')&&!app.studyChecks.has('cfp:short'));
+  });
+  test('all displayed alternatives are separated, local to the prompt and linked to matching feedback',()=>{
+    for(const q of numeric){
+      checkAlternatives(q,app.choiceSources.get(q.id));
+      assert.doesNotMatch([q.full,q.simple,q.mistake?.reason].join(' '),/[@#]|(?:answer|option|choice) [A-D]\b/i,q.id);
+      if(q.mistake){
+        for(const value of q.choices){
+          assert.equal(app.explanation(q,value).includes(q.mistake.reason),value===q.mistake.value,q.id);
+        }
+        assert.equal(app.explanation(q),q.full,q.id);
+      }
+    }
+  });
+  test('a nearby or absent wrong answer cannot generate a specific explanation',()=>{
+    const prompt=(a,b,c)=>[`Case ${a},${b},${c}`,100,101,130,80,app.withMistake('Value #',101,'A common error gives @.'),'Plain #'];
+    const result=app.calculationSet('test',3,'%',2,prompt);
+    for(const row of result){
+      assert.ok(!row.mistake);
+      assert.ok(!row.choices.includes('101.00%'));
+    }
+    assert.throws(()=>app.calculationSet('near',3,'%',1,()=>['One',100,99,101,'#','#']),/more distinct/);
+    for(const n of [100,-100,0]){
+      const sample={id:'test',choices:[String(n),String(n+2),String(n-2)]};
+      const sources={alternatives:sample.choices.slice(1)};
+      checkAlternatives(sample,sources);
+      assert.throws(()=>checkAlternatives({...sample,choices:[String(n),String(n? n+1:0)]},sources),/too close/);
+      assert.throws(()=>checkAlternatives(sample,{alternatives:[]}),/untraceable/);
+      assert.throws(()=>checkAlternatives({...sample,mistake:{value:'42',reason:'42'}},sources),/absent option/);
+    }
+  });
+  test('statutory U.S. individual marginal rates agree with a dated schedule',()=>{
+    const seen=new Set();
+    for(const q of numeric.filter(q=>q.level==='cfp')){
+      if(q.family!=='cfp:tax-equivalent-yield'&&!/federal.*(?:bracket|marginal rate)/i.test(q.q))continue;
+      const year=Number(q.q.match(/\b20\d\d\b/)?.[0]);
+      const rate=Number(q.q.match(/(?:marginal rate|bracket)[^%]*?\b(\d+(?:\.\d+)?)%/)?.[1]);
+      checkRate(year,rate,q.id);
+      seen.add(q.family);
+    }
+    assert.ok(seen.has('cfp:tax-equivalent-yield'));
+    assert.throws(()=>checkRate(2027,27,'sample'),/invalid statutory/);
+    assert.throws(()=>checkRate(1900,22,'sample'),/missing reference/);
+    assert.deepEqual(Object.fromEntries(app.samplingTargets('cfp')),
+      {conduct:8,principles:15,insurance:11,investment:17,tax:14,retirement:18,estate:10,psychology:7});
+  });
   test('every calculation agrees with its displayed inputs, units, precision and scenario assumptions',()=>{
     for(const q of numeric){
       const name=objectives.get(q.family),fn=app.isCfa(q.level)?calculate[name]:app.studyChecks.get(q.family);

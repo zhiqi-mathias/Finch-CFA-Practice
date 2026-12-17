@@ -98,6 +98,14 @@ The CFA calculation section uses 75 templates with 48 input combinations each. F
 
 Numerical variants are input combinations from calculation templates. Each row includes both kinds of practice. Finch is independent of CFA Institute, GARP, CAIA Association and CFP Board. Scores do not predict exam results.
 
+### How calculation questions work
+
+Each of the 136 templates supplies 48 exercises. Wrong choices use the inputs in the question. After rounding, each differs from the correct answer by at least 2% of its absolute value. For a zero answer, each choice has a distinct displayed value. Some Standard explanations include a note about the specific mistake you selected.
+
+CFP tax-equivalent yields use [2027 U.S. federal ordinary income tax rates](https://www.irs.gov/pub/irs-drop/rp-26-35.pdf). Other examples identify hypothetical rates as assumptions. CAIA Level II covers unhedged currency returns under **Risk and Risk Management**.
+
+When opening an older session, Finch keeps scores and review lists. A previously graded calculation can show only the correct answer if its choices changed. For a numerical choice that you had selected without submitting, select an answer again.
+
 ## Contribute
 
 If you find a mistake, include the level, topic, question text and your reasoning in an issue or pull request. Use original exercises and avoid sharing confidential exam material.

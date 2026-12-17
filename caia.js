@@ -223,74 +223,116 @@ supply-chain|A portfolio has suppliers in several countries, but each relies on 
 
 studyCalc('caia1','cintro','sharpe','',(a,b,c)=>{
  const r=10+a,f=1+b/2,v=c+7;
- return [`A hedge fund earns ${r}% with volatility of ${v}%. The risk-free rate is ${f}%. All figures are annual. What is the Sharpe ratio?`,(r-f)/v,r/v,(r+f)/v,f/v,
- `Divide excess return by total volatility. (${r}% − ${f}%) ÷ ${v}% = #.`,`Subtract the safe rate before dividing by volatility. The result is #.`];
+ return [`A hedge fund earns ${r}% with volatility of ${v}%. The risk-free rate is ${f}%. All figures are annual. What is the Sharpe ratio?`,
+    (r-f)/v,r/v,(r+f)/v,f/v,
+    (r-f)/(v+f),100*(r-f)/v,(r-f)/v**2,
+    `Divide excess return by total volatility. (${r}% − ${f}%) ÷ ${v}% = #.`,
+    `Subtract the safe rate before dividing by volatility. The result is #.`];
 },(r,v,f)=>r/v-f/v);
 studyCalc('caia1','creal','direct-cap','$ million',(a,b,c)=>{
  const rent=20+a,cost=b+2,rate=c+4;
- return [`A property earns annual rent of $${rent}m and has $${cost}m of annual operating costs. At a ${rate}% cap rate, what value does direct capitalization imply?`,(rent-cost)*100/rate,rent*100/rate,(rent+cost)*100/rate,(rent-cost)*100/(rate+1),
- `Annual net operating income is $${rent-cost}m. Dividing by ${rate}% gives #.`,`Take costs out of rent, then divide by the cap rate to get #.`];
+ return [`A property earns annual rent of $${rent}m and has $${cost}m of annual operating costs. At a ${rate}% cap rate, what value does direct capitalization imply?`,
+    (rent-cost)*100/rate,rent*100/rate,(rent+cost)*100/rate,(rent-cost)*100/(rate+1),
+    cost*100/rate,(rent-cost)*100/(rate*2),(rent-cost)*rate/100,(rent-cost)*100/(rate-1),
+    `Annual net operating income is $${rent-cost}m. Dividing by ${rate}% gives #.`,
+    `Take costs out of rent, then divide by the cap rate to get #.`];
 },(r,c,k)=>(r-c)/(k/100));
 studyCalc('caia1','creal','coverage','×',(a,b,c)=>{
  const flow=a+18,interest=b+2,principal=c+1;
- return [`A project has $${flow}m available for debt service, $${interest}m of interest and $${principal}m of scheduled principal payments this year. What is debt service coverage?`,flow/(interest+principal),flow/interest,flow/principal,(flow-interest)/(interest+principal),
- `Debt service includes both payments. ${flow} ÷ (${interest} + ${principal}) = #.`,`Divide cash available by the entire loan bill to get #.`];
+ return [`A project has $${flow}m available for debt service, $${interest}m of interest and $${principal}m of scheduled principal payments this year. What is debt service coverage?`,
+    flow/(interest+principal),flow/interest,flow/principal,(flow-interest)/(interest+principal),
+    (flow-principal)/(interest+principal),Math.max(0,flow-interest-principal)/(interest+principal),(flow+interest)/(interest+principal),
+    `Debt service includes both payments. ${flow} ÷ (${interest} + ${principal}) = #.`,
+    `Divide cash available by the entire loan bill to get #.`];
 },(f,i,p)=>f/(i+p));
 studyCalc('caia1','cpriv','exit-equity','$ million',(a,b,c)=>{
  const e=a+15,m=b+4,d=c*5;
- return [`A buyout exits at ${m} times EBITDA of $${e}m. Net debt is $${d}m. Without fees or other claims, what do equity investors receive?`,e*m-d,e*m+d,e*m,(e-d/m)*m*0.9,
- `Multiply EBITDA by the sale multiple for enterprise value, then deduct net debt. ${m} × ${e} − ${d} gives #.`,`Pay off net debt from the company sale value. Equity gets #.`];
+ return [`A buyout exits at ${m} times EBITDA of $${e}m. Net debt is $${d}m. Without fees or other claims, what do equity investors receive?`,
+    e*m-d,e*m+d,e*m,e*m-d-e,
+    Math.max(0,e*m-2*d),Math.max(0,(e-d)*m),d,e*m+d*m,e*(m+1),
+    `Multiply EBITDA by the sale multiple for enterprise value, then deduct net debt. ${m} × ${e} − ${d} gives #.`,
+    `Pay off net debt from the company sale value. Equity gets #.`];
 },(m,e,d)=>m*e-d);
 studyCalc('caia1','cpriv','realized-multiple','×',(a,b,c)=>{
  const cost=a+8,div=b+1,sale=c*3+18;
- return [`An investor paid $${cost}m, collected $${div}m in dividends and sold the full stake for $${sale}m. What gross multiple of invested capital was realized?`,(div+sale)/cost,sale/cost,(sale-div)/cost,(sale+div-cost)/cost,
- `Divide all proceeds including dividends by initial investment. (${div} + ${sale}) ÷ ${cost} = #.`,`Count both cash payments and divide by what went in. That gives #.`];
+ return [`An investor paid $${cost}m, collected $${div}m in dividends and sold the full stake for $${sale}m. What gross multiple of invested capital was realized?`,
+    (div+sale)/cost,sale/cost,(sale-div)/cost,(sale+div-cost)/cost,
+    1+(div+sale)/cost,(sale+2*div)/cost,1+sale/cost,
+    `Divide all proceeds including dividends by initial investment. (${div} + ${sale}) ÷ ${cost} = #.`,
+    `Count both cash payments and divide by what went in. That gives #.`];
 },(p,d,s)=>d/p+s/p);
 studyCalc('caia1','cdebt','borrowing-base','$ million',(a,b,c)=>{
  const r=40+a*5,x=b+1,t=50+c*5;
- return [`A borrower reports $${r}m in invoices, including $${x}m of ineligible balances. The lender advances ${t}% against eligible receivables. What is the borrowing base?`,(r-x)*t/100,r*t/100,r*t/100-x,r-x,
- `Remove ineligible receivables before applying the advance rate. $${r-x}m × ${t}% gives #.`,`Only qualifying invoices support borrowing. Their permitted advance is #.`];
+ return [`A borrower reports $${r}m in invoices, including $${x}m of ineligible balances. The lender advances ${t}% against eligible receivables. What is the borrowing base?`,
+    (r-x)*t/100,r*t/100,r*t/100-x,r-x,
+    (r-x)*(100-t)/100,(r-x)*t*t/10000,(r-x)*t/100-x,r,
+    `Remove ineligible receivables before applying the advance rate. $${r-x}m × ${t}% gives #.`,
+    `Only qualifying invoices support borrowing. Their permitted advance is #.`];
 },(r,x,t)=>t*(r-x)/100);
 studyCalc('caia1','chedge','gross-exposure','%',(a,b,c)=>{
  const n=50+a*5,l=100+5*b,s=5*c;
- return [`A fund has NAV of $${n}m, $${l}m in long stocks and $${s}m in short stocks. What is gross stock exposure as a percentage of NAV?`,100*(l+s)/n,100*(l-s)/n,100*l/n,100*s/n,
- `Add the absolute long and short amounts before dividing by NAV. (${l} + ${s}) ÷ ${n} gives #.`,`Both sides count toward gross exposure, for a total of # of NAV.`];
+ return [`A fund has NAV of $${n}m, $${l}m in long stocks and $${s}m in short stocks. What is gross stock exposure as a percentage of NAV?`,
+    100*(l+s)/n,100*(l-s)/n,100*l/n,100*s/n,
+    100*(l+2*s)/n,100*(l+s+n)/n,100*(2*l+s)/n,
+    `Add the absolute long and short amounts before dividing by NAV. (${l} + ${s}) ÷ ${n} gives #.`,
+    `Both sides count toward gross exposure, for a total of # of NAV.`];
 },(n,l,s)=>(l+s)/(n/100));
 studyCalc('caia1','chedge','water-mark','$ million',(a,b,c)=>{
  const mark=100+a*5,start=mark-b,end=mark+c+1;
- return [`A fund begins at $${start}m, below its previous high-water mark of $${mark}m and ends at $${end}m before incentive fees. With no flows or hurdle, what is the 20% incentive fee?`,(end-mark)/5,(end-start)/5,(mark-start)/5,(end-mark)/4,
- `Only gains above the high-water mark qualify. (${end} − ${mark}) × 20% gives #.`,`The recovery to the old high earns no fee. The manager gets #.`];
+ return [`A fund begins at $${start}m, below its previous high-water mark of $${mark}m and ends at $${end}m before incentive fees. With no flows or hurdle, what is the 20% incentive fee?`,
+    (end-mark)/5,(end-start)/5,(mark-start)/5,(end-mark)/4,
+    (end-mark)/10,(end-mark)/25,(end-mark)/6,(end-start),
+    `Only gains above the high-water mark qualify. (${end} − ${mark}) × 20% gives #.`,
+    `The recovery to the old high earns no fee. The manager gets #.`];
 },(s,h,e,t)=>Math.max(0,e-h)*t/100);
 
 studyCalc('caia2','calloc','unfunded','$ million',(a,b,c)=>{
  const k=100+5*a,paid=25+5*b,dist=c*2;
- return [`An LP committed $${k}m, contributed $${paid}m and received $${dist}m in non-recallable distributions. With no recycling or other adjustments, how much remains unfunded?`,k-paid,k-paid+dist,k-paid-dist,k-dist,
- `Non-recallable distributions do not restore commitment capacity. ${k} − ${paid} gives #.`,`Take what has been called out of the original promise. That leaves #.`];
+ return [`An LP committed $${k}m, contributed $${paid}m and received $${dist}m in non-recallable distributions. With no recycling or other adjustments, how much remains unfunded?`,
+    k-paid,k-paid+dist,k-paid-dist,k-dist,
+    k-paid-2*dist,paid-dist,dist,k,
+    `Non-recallable distributions do not restore commitment capacity. ${k} − ${paid} gives #.`,
+    `Take what has been called out of the original promise. That leaves #.`];
 },(k,p,d)=>k-p);
 studyCalc('caia2','crisk','liquidity-cover','×',(a,b,c)=>{
  const cash=12+a,calls=5+b,grants=2+c;
- return [`A foundation holds $${cash}m cash. Next month it owes $${calls}m in capital calls and $${grants}m in grants. With no inflows, what multiple of total outflows does cash cover?`,cash/(calls+grants),cash/calls,cash/grants,(cash-grants)/calls,
- `Cash coverage is ${cash} ÷ (${calls} + ${grants}) = #. A multiple below one indicates a shortfall.`,`Divide ready cash by both bills together. Coverage is #.`];
+ return [`A foundation holds $${cash}m cash. Next month it owes $${calls}m in capital calls and $${grants}m in grants. With no inflows, what multiple of total outflows does cash cover?`,
+    cash/(calls+grants),cash/calls,cash/grants,(cash-grants)/calls,
+    Math.max(0,cash-calls)/(calls+grants),Math.max(0,cash-grants)/(calls+grants),cash/(cash+calls+grants),(cash+grants)/(calls+grants),cash/(calls+2*grants),
+    `Cash coverage is ${cash} ÷ (${calls} + ${grants}) = #. A multiple below one indicates a shortfall.`,
+    `Divide ready cash by both bills together. Coverage is #.`];
 },(c,k,g)=>c/(g+k));
 studyCalc('caia2','crisk','equity-overlay','$ million',(a,b,c)=>{
  const v=100+10*a,beta=(12+b)/10,target=(c+1)/10;
- return [`A $${v}m portfolio has beta ${beta} and targets beta ${target}. For futures with beta one, what notional should be sold to hedge the difference?`,v*(beta-target),v*beta,v*target,v*(beta+target),
- `Reduce dollar beta by multiplying portfolio value by the desired drop in beta. ${v} × (${beta} − ${target}) gives #.`,`Sell enough futures to remove the unwanted exposure of #.`];
+ return [`A $${v}m portfolio has beta ${beta} and targets beta ${target}. For futures with beta one, what notional should be sold to hedge the difference?`,
+    v*(beta-target),v*beta,v*target,v*(beta+target),
+    v*(beta-target)/beta,v*(beta-target)/(beta+target),v*beta/target,
+    `Reduce dollar beta by multiplying portfolio value by the desired drop in beta. ${v} × (${beta} − ${target}) gives #.`,
+    `Sell enough futures to remove the unwanted exposure of #.`];
 },(v,b,t)=>v*b-v*t);
 studyCalc('caia2','cmodels','factor-return','%',(a,b,c)=>{
  const r=2+a,beta=(b+5)/10,f=c+2;
- return [`A single-factor model forecasts total return using an intercept of ${r}%, exposure of ${beta} and expected factor return of ${f}%. What return does it predict?`,r+beta*f,beta*f,r+f,r*beta+f,
- `The fitted return is intercept plus exposure times the factor return. ${r}% + ${beta} × ${f}% gives #.`,`Scale the factor return, then add the intercept for #.`];
+ return [`A single-factor model forecasts total return using an intercept of ${r}%, exposure of ${beta} and expected factor return of ${f}%. What return does it predict?`,
+    r+beta*f,beta*f,r+f,r*beta+f,
+    r,f,r+f+beta*f,r+f+beta,r+beta*(f+r),
+    `The fitted return is intercept plus exposure times the factor return. ${r}% + ${beta} × ${f}% gives #.`,
+    `Scale the factor return, then add the intercept for #.`];
 },(a,b,f)=>f*b+a);
 studyCalc('caia2','caccess','nav-discount','%',(a,b,c)=>{
  const nav=30+a*3,p=nav-b-c-2;
- return [`A listed closed-end fund reports NAV of $${nav} per share and trades at $${p}. What is the discount as a positive percentage of NAV?`,100*(nav-p)/nav,100*(nav-p)/p,100*p/nav,100*(nav-p)/(nav+p),
- `Divide the price gap by NAV. (${nav} − ${p}) ÷ ${nav} gives #.`,`Measure the markdown against the value of the assets. It is #.`];
+ return [`A listed closed-end fund reports NAV of $${nav} per share and trades at $${p}. What is the discount as a positive percentage of NAV?`,
+    100*(nav-p)/nav,100*(nav-p)/p,100*p/nav,100*(nav-p)/(nav+p),
+    100*(nav-p)/(2*nav),100*(nav-p)/(nav+p+nav),200*(nav-p)/(p+nav),
+    `Divide the price gap by NAV. (${nav} − ${p}) ÷ ${nav} gives #.`,
+    `Measure the markdown against the value of the assets. It is #.`];
 },(n,p)=>100*(1-p/n));
 studyCalc('caia2','cvol','variance-swap','$',(a,b,c)=>{
  const k=a+10,v=k+b,n=10*c;
- return [`A long variance swap has a volatility strike of ${k}% and realized volatility of ${v}%. Its notional is $${n} per squared volatility point. What is the settlement using whole percentage points?`,n*(v*v-k*k),n*(v-k),n*(v-k)**2,n*(v*v+k*k),
- `Compute the difference of squared volatilities, then apply the variance notional. ${n} × (${v}² − ${k}²) gives #.`,`Square the two quoted numbers separately, subtract and multiply by the dollar amount. The result is #.`];
+ return [`A long variance swap has a volatility strike of ${k}% and realized volatility of ${v}%. Its notional is $${n} per squared volatility point. What is the settlement using whole percentage points?`,
+    n*(v*v-k*k),n*(v-k),n*(v-k)**2,n*(v*v+k*k),
+    n*v*v,n*(v+k)**2,n*(v-k)*2*k,
+    `Compute the difference of squared volatilities, then apply the variance notional. ${n} × (${v}² − ${k}²) gives #.`,
+    `Square the two quoted numbers separately, subtract and multiply by the dollar amount. The result is #.`];
 },(k,v,n)=>(v-k)*(v+k)*n);
 
 // Additional applications in ownership, investor policy and portfolio risk.
@@ -298,6 +340,7 @@ studyCalc('caia1','cpriv','venture-round-ownership','%',(a,b,c)=>{
   const pre=10+2*a,cash=b+2,founder=55+4*c;
   return [`A founder owns ${founder}% of a startup valued at $${pre}m before a financing. One new investor pays $${cash}m for newly issued common shares at that valuation. With no other changes, what percentage will the founder own afterward?`,
     founder*pre/(pre+cash),founder*(1-cash/pre),100*pre/(pre+cash),founder*cash/(pre+cash),
+    100*cash/(pre+cash),founder*pre/(pre+2*cash),founder,founder*pre/(pre+cash*(founder/100)),
     `Existing shareholders retain ${pre} ÷ (${pre} + ${cash}) of the post-money equity. Multiply that fraction by the founder’s original ${founder}% to get #.`,
     `The founder keeps the same shares, but more shares now exist. The founder owns # of the enlarged company.`];
 },(pct,old,money)=>pct/(1+money/old));
@@ -306,7 +349,9 @@ studyCalc('caia1','cdigital','digital-sleeve-return',' bp',(a,b,c)=>{
   const w=a+1,x=b+9,y=c;
   return [`At the start of a quarter, a portfolio has ${w}% in digital assets returning ${x}% for the quarter. The remainder earns ${y}%. With no trades, how many basis points did the digital sleeve contribute to total return?`,
     w*x,w*(x-y),w*y,(100-w)*y,
-    `Contribution equals the starting weight times the sleeve’s own return. ${w}% × ${x}% equals # of portfolio return. Subtracting the other sleeve’s return would measure a different effect.`,
+    x*w/100,w*(x+y),w*x+(100-w)*y,
+    withMistake(`Contribution equals the starting weight times the sleeve’s own return. ${w}% × ${x}% equals # of portfolio return.`,w*(x-y),
+    `Subtracting the other sleeve’s return gives a relative contribution of @.`),
     `Only ${w}% of the portfolio earned ${x}%. That slice added # to the total.`];
 },(w,r)=>10000*(w/100)*(r/100));
 
@@ -314,6 +359,7 @@ studyCalc('caia2','cowners','pension-funded-ratio','%',(a,b,c)=>{
   const assets=220+a*10,debt=250+b*10,extra=c*5;
   return [`A pension trust reports $${assets}m of assets and liabilities with a present value of $${debt}m. Its sponsor contributes $${extra}m in cash. With no other changes, what is the new funded ratio?`,
     100*(assets+extra)/debt,100*assets/debt,100*assets/(debt-extra),100*(assets+extra)/(debt+extra),
+    100*(assets-extra)/debt,100*assets/(debt+extra),100*(assets+2*extra)/debt,100*(assets+extra)/(debt-extra),100*debt/(assets+extra),100*(assets+extra)/assets,100*(assets+debt+extra)/debt,
     `Add the contribution to trust assets. The promised benefits have not changed. The funded ratio is (${assets} + ${extra}) ÷ ${debt} = #.`,
     `The sponsor puts money into the trust, leaving benefits unchanged. Assets now cover # of liabilities.`];
 },(a,l,c)=>100*(a/l+c/l));
@@ -322,6 +368,7 @@ studyCalc('caia2','calloc','rebalancing-band-trade','$ million',(a,b,c)=>{
   const value=(a+5)*100,target=20+b,band=1+c,now=target+band+3+a;
   return [`A $${value}m portfolio targets ${target}% in real assets with a band of plus or minus ${band} percentage points. Its current weight is ${now}%. What is the smallest sale that restores the weight to its permitted range? Keep the proceeds inside the portfolio and ignore costs.`,
     value*(now-target-band)/100,value*(now-target)/100,value*(now-target+band)/100,value*band/100,
+    value*(now-target-band)/(100+target+band),value*(now-target-band)/(100+now),value*(now-target-band)*now/10000,value*now/100,
     `The upper boundary is ${target+band}%. Selling the excess above that boundary reduces the holding by ${now-target-band}% of $${value}m, or #.`,
     `Stop at the top of the band. Selling # gets the position inside the permitted range.`];
 },(v,t,w,n)=>v*n/100-v*(t+w)/100);
@@ -331,6 +378,7 @@ studyCalc('caia2','crisk','tracking-error-covariance','%',(a,b,c)=>{
   const x=p*p+bm*bm,cross=2*r*p*bm;
   return [`A fund and its benchmark have annual volatilities of ${p}% and ${bm}%, with correlation ${r}. What annual tracking error follows from these estimates?`,
     Math.sqrt(x-cross),Math.sqrt(x),Math.sqrt(x+cross),Math.abs(p-bm),
+    Math.sqrt(x-cross/2),Math.abs(p-r*bm),Math.abs(bm-r*p),Math.sqrt(x-cross)/Math.sqrt(2),
     `Tracking error is the volatility of fund return minus benchmark return. Take the square root of ${p}² + ${bm}² − 2 × ${r} × ${p} × ${bm} to obtain #.`,
     `Returns that move together partly cancel when you subtract them. The volatility of the difference is #.`];
 },(p,b,r)=>Math.sqrt((p-b)**2+2*p*b*(1-r)));
@@ -339,22 +387,25 @@ studyCalc('caia2','cdiligence','tiered-management-fees','$',(a,b,c)=>{
   const threshold=40+10*a,extra=10+5*b,rate=1+c/10,discount=.5;
   return [`A manager charges ${rate}% annually on the first $${threshold}m of assets and ${discount}% on assets above that point. Assets stay at $${threshold+extra}m all year. What management fee is payable in dollars under this marginal schedule?`,
     (threshold*rate+extra*discount)*10000,(threshold+extra)*discount*10000,(threshold+extra)*rate*10000,(threshold*discount+extra*rate)*10000,
+    threshold*rate*10000,(threshold+extra)*(rate+discount)*10000,(threshold*rate+extra*rate+extra*discount)*10000,
     `Apply ${rate}% to the first $${threshold}m and ${discount}% to the remaining $${extra}m. The two charges sum to #.`,
     `Only the amount above the threshold gets the cheaper rate. Add both fees to find #.`];
 },(r,t,d,a)=>10000*(a*d+t*(r-d)));
 
-studyCalc('caia2','cvol','currency-compounded-return','%',(a,b,c)=>{
-  const property=a+5,fx=b+1;
-  return [`A foreign property earns a total return of ${property}% in local currency. Over the same year the home-currency value of one local currency unit declines by ${fx}%. What is the investor’s unhedged return in home currency?`,
-    property-fx-property*fx/100,property-fx,property+fx+property*fx/100,property-fx+property*fx/100,
-    `Convert the entire ending property value. The return equals (1 + ${property}%) × (1 − ${fx}%) − 1 = #.`,
-    `The exchange loss hits the original capital and the property income. The combined return is #.`];
+studyCalc('caia2','crisk','currency-compounded-return','%',(a,b,c)=>{
+  const localReturn=a+5,fx=b+1;
+  return [`A foreign portfolio earns a local return of ${localReturn}%. Over the same year, the home-currency value of one local currency unit declines by ${fx}%. What is the investor’s unhedged return in home currency?`,
+    localReturn-fx-localReturn*fx/100,localReturn-fx,localReturn+fx+localReturn*fx/100,localReturn-fx+localReturn*fx/100,
+    -fx,localReturn-2*fx,localReturn-fx-2*localReturn*fx/100,
+    `Convert the entire ending portfolio value. The return equals (1 + ${localReturn}%) × (1 − ${fx}%) − 1 = #.`,
+    `The exchange loss hits the original capital and the local investment gain. The combined return is #.`];
 },(x,y)=>((100+x)*(100-y)-10000)/100);
 
 studyCalc('caia2','cuniversal','weighted-carbon-intensity',' tCO₂e/$m',(a,b,c)=>{
   const w=10*a,x=30+5*b,y=120+10*c;
   return [`A portfolio has ${w}% in company A and the rest in B. Their reported carbon intensities are ${x} and ${y} tonnes of CO₂ equivalent per million dollars of sales. What is the portfolio’s market-value-weighted average carbon intensity?`,
     (w*x+(100-w)*y)/100,(x+y)/2,((100-w)*x+w*y)/100,(x+y)*w/100,
-    `Multiply each intensity by its portfolio weight. ${w}% × ${x} + ${100-w}% × ${y} gives # of sales.`,
-    `Give each company a share of the average equal to its portfolio weight. The result is # of sales.`];
+    x,y,w*x/100,(100-w)*y/100,x+y,100*y/(100-w),
+    `Weight each company’s emissions intensity by its share of the portfolio. ${w}% × ${x} + ${100-w}% × ${y} = #.`,
+    `The company with the larger weight has more influence on the average. The portfolio’s carbon intensity is #.`];
 },(w,x,y)=>y+w*(x-y)/100);

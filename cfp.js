@@ -141,97 +141,124 @@ planner-projection|A debt-averse planner routinely assumes every client wants to
 studyCalc('cfp','principles','debt-income-ratio','%',(a,b,c)=>{
  const gross=7000+500*a,home=1000+100*b,other=100+50*c;
  return [`A household earns $${gross} gross per month. Its monthly debt payments are $${home} for housing and $${other} for other debts. What is its total debt-to-income ratio?`,
-  (home+other)*100/gross,100*home/gross,(home-other)*100/gross,100*(home+other)/(gross-home-other),
-  `Add the monthly debt obligations and divide by gross monthly income. ($${home} + $${other}) ÷ $${gross} = #.`,
-  `Of each gross paycheck, # goes to the two debts combined.`];
+    (home+other)*100/gross,100*home/gross,(home-other)*100/gross,100*(home+other)/(gross-home-other),
+    100*other/gross,100*(home+other)/(gross-other),100*(home+other)/(gross-home),100*(home+2*other)/gross,
+    `Add the monthly debt obligations and divide by gross monthly income. ($${home} + $${other}) ÷ $${gross} = #.`,
+    `Of each gross paycheck, # goes to the two debts combined.`];
 },(pay,h,d)=>100*h/pay+100*d/pay);
 
 studyCalc('cfp','principles','emergency-shortfall','$',(a,b,c)=>{
  const expenses=2000+200*a,months=3+b,cash=500*c;
  return [`A freelancer spends $${expenses} per month on essentials, targets ${months} months of reserves and has $${cash} available. How much more cash is needed?`,
-  expenses*months-cash,expenses*months,expenses*months+cash,(expenses-cash)*months,
-  `The target is $${expenses} × ${months} = $${expenses*months}. Subtract the existing $${cash} once. The remaining need is #.`,
-  `Save enough for the target months, less what is already set aside. That leaves #.`];
+    expenses*months-cash,expenses*months,expenses*months+cash,Math.max(0,expenses-cash)*months,
+    expenses*(months-1)-cash,Math.max(0,expenses*months-2*cash),expenses*(months-1),expenses*(months+1),cash,
+    `The target is $${expenses} × ${months} = $${expenses*months}. Subtract the existing $${cash} once. The remaining need is #.`,
+    `Save enough for the target months, less what is already set aside. That leaves #.`];
 },(x,n,y)=>Math.max(0,n*x-y));
 
 studyCalc('cfp','insurance','patient-cost-sharing','$',(a,b,c)=>{
  const amount=3000+a*500,deduct=100*b,rate=10+5*c;
  return [`An in-network procedure has an allowed charge of $${amount}. The patient must still meet $${deduct} of the deductible, then owes ${rate}% coinsurance. No other charges or caps apply. What does the patient pay?`,
-  deduct+(amount-deduct)*rate/100,amount*rate/100,amount*rate/100+deduct,(amount-deduct)*rate/100,
-  `Pay $${deduct} first. Apply ${rate}% to the remaining $${amount-deduct} and add that share to the deductible for #.`,
-  `The patient pays the deductible plus a share of the rest, totaling #.`];
+    deduct+(amount-deduct)*rate/100,amount*rate/100,amount*rate/100+deduct,(amount-deduct)*rate/100,
+    amount,deduct,(amount-deduct)*(1-rate/100),amount-(amount-deduct)*rate/100,2*deduct+(amount-deduct)*rate/100,
+    `Pay $${deduct} first. Apply ${rate}% to the remaining $${amount-deduct} and add that share to the deductible for #.`,
+    `The patient pays the deductible plus a share of the rest, totaling #.`];
 },(amount,deduct,pct)=>amount-(amount-deduct)*(1-pct/100));
 
 studyCalc('cfp','insurance','life-cover-gap','$',(a,b,c)=>{
  const need=600000+a*50000,assets=b*15000,cover=c*25000;
  return [`A survivor needs $${need} of capital today. The family has $${assets} earmarked for this need and $${cover} of existing life insurance. With both sources fully available, what additional death benefit is required?`,
-  need-assets-cover,need-assets,need-cover,need+assets-cover,
-  `Deduct the usable assets and existing death benefit from the capital need. $${need} − $${assets} − $${cover} = #.`,
-  `The new policy only needs to fill the gap after savings and existing insurance. The gap is #.`];
+    need-assets-cover,need-assets,need-cover,need+assets-cover,
+    need-cover-2*assets,need-assets-2*cover,need-2*(assets+cover),assets+cover,need,
+    `Deduct the usable assets and existing death benefit from the capital need. $${need} − $${assets} − $${cover} = #.`,
+    `The new policy only needs to fill the gap after savings and existing insurance. The gap is #.`];
 },(required,funds,insurance)=>Math.max(0,required-(funds+insurance)));
 
 studyCalc('cfp','investment','allocation-trade','$',(a,b,c)=>{
  const total=(a+3)*25000,current=20+2*b,target=45+3*c;
  return [`A $${total} portfolio holds ${current}% in stocks. The target is ${target}%. Using only existing cash in the portfolio and ignoring trading costs, how many dollars of stocks should the client buy?`,
-  total*(target-current)/100,total*target/100,total*current/100,total*(100-target)/100,
-  `The target equity amount is $${total*target/100}. Subtract current stocks of $${total*current/100}. The purchase needed is #.`,
-  `Move the gap of ${target-current} percentage points into stocks. That is #.`];
+    total*(target-current)/100,total*target/100,total*current/100,total*(100-target)/100,
+    total*(target-current)/(100+current),total*(target-current)*target/10000,total*(target-current)*current/10000,total*(target-current)/(100-target),total*(target-current)/(100-current),
+    `The target equity amount is $${total*target/100}. Subtract current stocks of $${total*current/100}. The purchase needed is #.`,
+    `Move the gap of ${target-current} percentage points into stocks. That is #.`];
 },(total,started,target)=>total*target/100-total*started/100);
 
+// U.S. ordinary individual income tax rates for 2027. https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2027-taxpayers-continue-to-benefit-from-the-working-families-tax-cuts
+const ordinaryRates2027=[10,12,22,24,32,35,37];
+// Read-only feedback for already graded attempts from version 3. Preserve
+// the old inputs without representing an illustrative rate as a tax bracket.
+function earlierYieldExample(q){
+ const tuple=Number(q.id.split('-').at(-1));
+ const yieldPct=(20+2*(tuple%9+1)+Math.floor(tuple/81)+1)/10;
+ const assumed=15+3*(Math.floor(tuple/9)%9);
+ const answer=formatValue(yieldPct/(1-assumed/100),'%');
+ return {...q,choices:[answer],
+   q:`Earlier example with an assumed tax rate of ${assumed}%. What taxable yield matches a tax-exempt yield of ${yieldPct}%?`,
+   full:`The earlier example used a hypothetical rate. Divide ${yieldPct}% by the fraction retained, ${(100-assumed)/100}, to get ${answer}.`,
+   simple:`After the assumed tax, a yield of ${answer} leaves ${yieldPct}%.`};
+}
 studyCalc('cfp','investment','tax-equivalent-yield','%',(a,b,c)=>{
- const exempt=(20+2*a+c)/10,tax=12+3*b;
- return [`A municipal bond pays ${exempt}% exempt from federal income tax. The client’s federal marginal rate on taxable interest is ${tax}%. Ignoring other taxes, what taxable yield gives the same after-tax income?`,
-  exempt/(1-tax/100),exempt*(1-tax/100),exempt*(1+tax/100),exempt,
-  `The investor keeps ${100-tax}% of taxable interest. Divide the exempt yield of ${exempt}% by ${(100-tax)/100} to obtain #.`,
-  `A taxable bond must earn # before tax to leave the same income.`];
-},(y,t)=>100*y/(100-t));
+ const exempt=(20+2*a+c)/10,tax=ordinaryRates2027[(b-1)%ordinaryRates2027.length];
+ return [`A municipal bond pays ${exempt}% exempt from federal income tax. In 2027 the client’s U.S. federal marginal rate on taxable interest is ${tax}%. Ignoring other taxes, what taxable yield gives the same after-tax income?`,
+    exempt/(1-tax/100),exempt*(1-tax/100),exempt*(1+tax/100),exempt,
+    exempt/(1-tax/100)**2,exempt/(tax/100),exempt+tax,exempt/(1+tax/100),
+    withMistake(`The investor keeps ${100-tax}% of taxable interest. Divide the exempt yield of ${exempt}% by ${(100-tax)/100} to obtain #.`,exempt*(1-tax/100),
+      `Multiplying by the fraction kept gives @. That calculation starts from a taxable yield and works in the opposite direction.`),
+    `A taxable bond must earn # before tax to leave the same income.`];
+},(y,year,t)=>100*y/(100-t));
 
 studyCalc('cfp','tax','gain-after-sale-costs','$',(a,b,c)=>{
  const sale=30000+2000*a,basis=5000+b*1000,fees=50*c;
  return [`An investor sells shares for $${sale} before charges. Adjusted basis is $${basis}. Selling fees are $${fees}. What is the realized gain?`,
-  sale-fees-basis,sale-basis,sale+fees-basis,sale-fees,
-  `Net proceeds are $${sale} − $${fees}. Subtract the $${basis} basis from net proceeds to get a gain of #.`,
-  `Take the selling fee and the original investment basis out of the sale price. The gain is #.`];
+    sale-fees-basis,sale-basis,sale+fees-basis,sale-fees,
+    sale-2*basis-fees,basis,basis-fees,fees,sale+basis-fees,sale,
+    `Net proceeds are $${sale} − $${fees}. Subtract the $${basis} basis from net proceeds to get a gain of #.`,
+    `Take the selling fee and the original investment basis out of the sale price. The gain is #.`];
 },(s,b,f)=>s-(b+f));
 
 studyCalc('cfp','tax','extra-income-tax','$',(a,b,c)=>{
  const bonus=5000+500*a,low=10+b,high=24+c,band=1500+100*b;
  return [`A $${bonus} bonus is fully taxable. The first $${band} of this bonus faces an assumed ${low}% marginal rate and the rest faces ${high}%. Ignoring payroll taxes and other effects, how much additional income tax is due?`,
-  (low*band+high*(bonus-band))/100,bonus*high/100,bonus*low/100,bonus*(low+high)/200,
-  `Tax $${band} at ${low}% and the remaining $${bonus-band} at ${high}%. Add the tax on both portions to get #.`,
-  `Split the bonus at the rate change. The tax on the two pieces adds up to #.`];
+    (low*band+high*(bonus-band))/100,bonus*high/100,bonus*low/100,bonus*(low+high)/200,
+    band*low/100,bonus*high/100+band*low/100,bonus*(low+high)/100,
+    `Tax $${band} at ${low}% and the remaining $${bonus-band} at ${high}%. Add the tax on both portions to get #.`,
+    `Split the bonus at the rate change. The tax on the two pieces adds up to #.`];
 },(v,band,lo,hi)=>(v*hi-band*(hi-lo))/100);
 
 studyCalc('cfp','retirement','first-year-withdrawal','%',(a,b,c)=>{
  const spend=65000+2500*a,income=15000+2000*b,savings=600000+50000*c;
  return [`A retiree expects $${spend} in first-year spending and $${income} in pension receipts. The opening portfolio is $${savings}. Ignoring taxes and fees, what initial withdrawal rate covers the shortfall?`,
-  (spend-income)*100/savings,spend*100/savings,income*100/savings,(spend+income)*100/savings,
-  `The portfolio must supply $${spend-income}. Divide that amount by the opening value of $${savings} to get #. This is a required rate, not a guarantee of sustainability.`,
-  `Subtract pension income first. The remaining bill uses # of starting savings.`];
+    (spend-income)*100/savings,spend*100/savings,income*100/savings,(spend+income)*100/savings,
+    (spend-income)*100/(savings+spend),(spend-income)*100/(savings+income),(spend-2*income)*100/savings,(spend-income)*100/(savings-spend),
+    `The portfolio must supply $${spend-income}. Divide that amount by the opening value of $${savings} to get #. This is a required rate, not a guarantee of sustainability.`,
+    `Subtract pension income first. The remaining bill uses # of starting savings.`];
 },(spend,pension,p)=>100*spend/p-100*pension/p);
 
 studyCalc('cfp','retirement','service-pension','$',(a,b,c)=>{
  const salary=50000+5000*a,years=15+b,mult=(10+c)/10;
  return [`A pension uses final average annual pay of $${salary}, ${years} years of service and a ${mult}% benefit multiplier for each service year. With no adjustments, what annual pension does the formula provide?`,
-  salary*years*mult/100,salary*years/100,salary*(years+1)*mult/100,salary*(years-1)*mult/100,
-  `Each year earns ${mult}% of $${salary}, or $${Math.round(salary*mult/100)}. Multiply by ${years} credited years to obtain # per year.`,
-  `Multiply pay by the percentage earned each year and by years worked. The annual pension is #.`];
+    salary*years*mult/100,salary*years/100,salary*(years+1)*mult/100,salary*(years-1)*mult/100,
+    salary*mult/100,salary*(years+2)*mult/100,salary,
+    `Each year earns ${mult}% of $${salary}, or $${Math.round(salary*mult/100)}. Multiply by ${years} credited years to obtain # per year.`,
+    `Multiply pay by the percentage earned each year and by years worked. The annual pension is #.`];
 },(salary,years,p)=>years*(salary*p/100));
 
 studyCalc('cfp','retirement','inflated-spending','$',(a,b,c)=>{
  const cost=30000+2500*a,years=5+b,inflation=1+c;
  return [`A couple spends $${cost} a year today. Retirement starts in ${years} years. Assuming ${inflation}% annual inflation compounded each year and unchanged purchasing needs, what annual spending will they need at retirement?`,
-  cost*(1+inflation/100)**years,cost*(1+inflation*years/100),cost/(1+inflation/100)**years,cost*(1+inflation/100)**(years-1),
-  `Increase today’s annual expenses by the inflation factor each year. $${cost} × ${1+inflation/100} raised to ${years} gives #.`,
-  `Increase the whole budget by ${inflation}% every year, including past increases. It grows to #.`];
+    cost*(1+inflation/100)**years,cost*(1+inflation*years/100),cost/(1+inflation/100)**years,cost*(1+inflation/100)**(years-1),
+    cost*(1+inflation/100)**(years+1),cost*(1+inflation/100)**(years+2),cost*(1+inflation/100)**(years*2),cost,
+    `Increase today’s annual expenses by the inflation factor each year. $${cost} × ${1+inflation/100} raised to ${years} gives #.`,
+    `Increase the whole budget by ${inflation}% every year, including past increases. It grows to #.`];
 },(x,n,i)=>x*Math.pow((100+i)/100,n));
 
 studyCalc('cfp','estate','residuary-gift','$',(a,b,c)=>{
  const estate=500000+a*25000,costs=20000+2500*b,gift=50000+5000*c;
  return [`A will governs $${estate} of probate assets. Approved debts and costs total $${costs}. A specific cash bequest is $${gift}. With no taxes or other claims, how much passes to the sole residuary beneficiary?`,
-  estate-costs-gift,estate-costs,estate-gift,estate-costs+gift,
-  `The residue is what remains after obligations and specific bequests. $${estate} − $${costs} − $${gift} leaves #.`,
-  `Pay the bills and the named cash gift first. The beneficiary of the rest gets #.`];
+    estate-costs-gift,estate-costs,estate-gift,estate-costs+gift,
+    estate-costs-2*gift,estate-gift-2*costs,estate-2*(costs+gift),
+    `The residue is what remains after obligations and specific bequests. $${estate} − $${costs} − $${gift} leaves #.`,
+    `Pay the bills and the named cash gift first. The beneficiary of the rest gets #.`];
 },(total,bills,gift)=>total-(bills+gift));
 
 // Simplified planning assumptions are stated in the question.
@@ -239,7 +266,8 @@ studyCalc('cfp','principles','mortgage-points-recovery',' months',(a,b,c)=>{
   const principal=150000+25000*a,points=1+b/4,saving=55+10*c;
   const cost=principal*points/100;
   return [`A borrower can pay ${points} discount points on a $${principal} mortgage to save $${saving} per month. Each point costs 1% of the loan. Ignoring taxes and the time value of money, what is the break-even period, allowing fractional months?`,
-    cost/saving,principal*.01/saving,cost/(saving+10),cost/(saving-10),
+    cost/saving,principal*.01/saving,cost/(saving*12),cost*(1+points/100)/saving,
+    (cost+principal*.01)/saving,cost/(saving*(1-points/100)),cost/(2*saving),cost*points/saving,points*100/saving,2*cost/saving,
     `The upfront cost is ${points}% of $${principal}. Divide that cost by the monthly saving of $${saving} to obtain #.`,
     `Work out the cost of the points and divide by what the borrower saves each month. Recovery takes #.`];
 },(points,loan,savings,unit)=>points*unit*loan/(100*savings));
@@ -249,6 +277,7 @@ studyCalc('cfp','principles','college-funding-gap','$',(a,b,c)=>{
   const pv=target/(1+rate/100)**years;
   return [`A family wants $${target} available for tuition in ${years} years. It has $${saved} saved today. If all funds earn ${rate}% compounded annually, what additional lump sum must it invest today? Ignore taxes and fees.`,
     pv-saved,pv,(target-saved)/(1+rate/100)**years,target-saved,
+    target/(1+rate/100)**(years+1)-saved,Math.max(0,pv-saved*(1+rate/100)**years),Math.max(0,pv-2*saved),
     `Discount the target over ${years} years at ${rate}%. Subtract the $${saved} already in the account from that present value. The gap today is #.`,
     `Find what the future bill is worth today. The family already has part of that amount, so it needs another #.`];
 },(target,n,saved,r)=>target*Math.pow(1+r/100,-n)-saved);
@@ -258,6 +287,7 @@ studyCalc('cfp','retirement','annual-employer-contribution','$',(a,b,c)=>{
   const eligible=Math.min(cap,deferral);
   return [`An employee earns $${pay} and defers ${deferral}% of pay throughout the year. The employer matches ${match}% of contributions on the first ${cap}% of pay deferred. Assuming no other limits apply, what is the employer’s annual contribution?`,
     pay*eligible*match/10000,pay*deferral/100,pay*Math.max(cap,deferral)*match/10000,pay*cap/100,
+    pay*eligible*(match/100)**2/100,pay*eligible*match/120000,pay*eligible*match*deferral/1e6,
     `The eligible share of pay is the smaller of ${deferral}% and ${cap}%. Multiply $${pay} by ${eligible}% and then by the ${match}% match rate. The employer adds #.`,
     `Only ${eligible}% of pay qualifies for the match. The employer puts in #.`];
 },(pay,d,m,c)=>pay/100*(m/100)*Math.min(c,d));
@@ -265,8 +295,9 @@ studyCalc('cfp','retirement','annual-employer-contribution','$',(a,b,c)=>{
 studyCalc('cfp','tax','credit-versus-deduction','$',(a,b,c)=>{
   const deduction=1000+250*a,rate=10+b*2,credit=1000+100*c;
   const saved=deduction*rate/100;
-  return [`A client may choose a $${deduction} deduction at a flat marginal tax rate of ${rate}% or a fully usable $${credit} tax credit. Assume no other effects. How much more tax does the credit save?`,
+  return [`A client may choose a $${deduction} deduction at an assumed flat tax rate of ${rate}% or a fully usable $${credit} tax credit. Assume no other effects. How much more tax does the credit save?`,
     credit-saved,credit,credit+saved,saved,
+    Math.max(0,credit-2*saved),Math.max(0,credit*(1-rate/100)-saved),Math.abs(credit-deduction)*rate/100,credit+deduction,
     `The deduction saves $${deduction} × ${rate}%, while the credit reduces tax by $${credit}. Subtract the deduction’s tax saving from the credit to get #.`,
     `The deduction lowers taxable income. The credit cuts tax directly and saves # more.`];
 },(d,r,c)=>c-r*d/100);

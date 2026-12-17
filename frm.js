@@ -156,6 +156,7 @@ studyCalc('frm1','foundations','return-on-risk-capital','%',(a,b,c)=>{
   const income=a+9,loss=b+1,capital=50+5*c;
   return [`A unit earns $${income}m after operating and funding costs but before expected credit losses of $${loss}m. Its economic capital is $${capital}m. Ignoring taxes, what is its risk-adjusted return on capital?`,
     (income-loss)*100/capital,income*100/capital,(income+loss)*100/capital,loss*100/capital,
+    (income-2*loss)*100/capital,(income-loss)*100/(capital+income),(income-loss)*100/(capital+income-loss),
     `Deduct expected losses before comparing earnings with economic capital. The risk-adjusted profit is $${income-loss}m. Divide by $${capital}m to get #.`,
     `Take the expected loss out of profit and divide what is left by the capital at risk. The return is #.`];
 },(revenue,loss,capital)=>100*(revenue/capital-loss/capital));
@@ -164,6 +165,7 @@ studyCalc('frm1','foundations','factor-premium','%',(a,b,c)=>{
   const x=a+2,y=b+1,beta=(c+3)/10;
   return [`An arbitrage pricing model has two factors with annual risk premiums of ${x}% and ${y}%. A portfolio has respective loadings of ${beta} and 0.5. What is the portfolio’s expected excess return?`,
     x*beta+y/2,x+y,x*beta+y,x/2+y*beta,
+    x*beta,y/2,(x+y)/2,x*beta+y*beta,
     `Multiply each factor premium by its own loading and add the contributions. ${beta} × ${x}% + 0.5 × ${y}% = #. The question asks for excess return.`,
     `Take ${beta} times the first premium and half the second. Together they contribute #.`];
 },(x,y,p,q)=>p*x+q*y);
@@ -172,6 +174,7 @@ studyCalc('frm1','quantitative','posterior-default','%',(a,b,c)=>{
   const rate=a+1,sensitivity=70+3*b,falseAlarm=c+2,hit=rate*sensitivity,other=(100-rate)*falseAlarm;
   return [`Among a group of loans, ${rate}% default. A screen flags ${sensitivity}% of defaults and ${falseAlarm}% of performing loans. Given that a loan was flagged, what is its probability of default?`,
     100*hit/(hit+other),sensitivity,rate,100*other/(hit+other),
+    hit/100,100*hit/(hit+100*falseAlarm),100*hit/(hit+100*(100-sensitivity)),100-falseAlarm,100-rate,
     `Per 10,000 loans at these rates, ${hit} defaults and ${other} performing loans are flagged. The conditional default probability is ${hit} ÷ ${hit+other} = #.`,
     `Count actual defaults among all the flags. That share is #.`];
 },(p,s,f)=>100/(1+(100-p)*f/(p*s)));
@@ -180,6 +183,7 @@ studyCalc('frm1','quantitative','mean-precision','%',(a,b)=>{
   const n=(a+4)**2,vol=b+2;
   return [`An analyst has ${n} independent monthly returns drawn from one distribution. Their sample standard deviation is ${vol}%. What is the estimated standard error of the sample mean?`,
     vol/Math.sqrt(n),vol/n,vol,vol/Math.sqrt(2*n),
+    vol/Math.sqrt(n/12),vol/Math.sqrt(n*12),vol/Math.sqrt(Math.sqrt(n)),
     `Use the sample standard deviation divided by the square root of the observation count. ${vol}% ÷ ${Math.sqrt(n)} = #. The sample standard deviation already reflects its variance divisor.`,
     `Divide the monthly spread by the square root of ${n} to get #.`];
 },(n,s)=>Math.sqrt(s*s/n));
@@ -188,6 +192,7 @@ studyCalc('frm1','products','futures-position-size',' contracts',(a,b,c)=>{
   const size=1000*(a+2),count=10*(b+5),quantity=count*size,ratio=(c+2)/10;
   return [`A refiner plans to sell ${quantity} barrels of fuel. Each short futures contract covers ${size} barrels. With a hedge ratio of ${ratio} futures units per physical unit, how many contracts should it sell?`,
     ratio*count,count,count/ratio,ratio*count/2,
+    ratio*ratio*count,ratio*count/(1+ratio),ratio*count*2,count+count*ratio,ratio*count/size,
     `Apply the hedge ratio to physical units, then divide by the size of one contract. ${quantity} × ${ratio} ÷ ${size} = #.`,
     `A full hedge uses ${count} contracts. Multiply by ${ratio} to get #.`];
 },(q,s,h)=>q*h/s);
@@ -196,6 +201,7 @@ studyCalc('frm1','products','accrued-coupon','$',(a,b,c)=>{
   const coupon=10*(a+2),elapsed=10*b,days=170+c;
   return [`A bond pays $${coupon} per coupon period. Settlement is ${elapsed} days after the last coupon in a ${days}-day period. Using the actual fraction of the period elapsed, what interest has accrued?`,
     coupon*elapsed/days,coupon*(days-elapsed)/days,coupon*elapsed/365,coupon*elapsed/(2*days),
+    coupon*elapsed/360,coupon,coupon*2*elapsed/days,coupon*elapsed/(days-elapsed),
     `Accrued interest is the payment for this period multiplied by the elapsed fraction. $${coupon} × ${elapsed} ÷ ${days} = #.`,
     `The seller has earned ${elapsed} of the ${days} days of interest, or #.`];
 },(p,t,n)=>p/(n/t));
@@ -204,6 +210,7 @@ studyCalc('frm1','products','minimum-variance-hedge','',(a,b,c)=>{
   const spot=a+9,fut=b+8,rho=(c+9)/20;
   return [`Spot price changes have a standard deviation of ${spot} per unit. Futures price changes have a standard deviation of ${fut} in the same units. Their correlation is ${rho}. What is the minimum-variance hedge ratio for a long spot position, quoted as futures units sold per spot unit?`,
     rho*spot/fut,spot/fut,rho*fut/spot,rho,
+    rho*rho*spot/fut,spot/(rho*fut),rho*spot/(spot+fut),rho*spot/fut**2,spot*rho,
     `The optimal ratio equals the covariance of spot and futures changes divided by the variance of futures changes. This simplifies to ${rho} × ${spot} ÷ ${fut} = #.`,
     `Multiply the correlation by spot volatility divided by futures volatility. Sell # futures units per spot unit.`];
 },(s,f,r)=>r*s*f/(f*f));
@@ -212,6 +219,7 @@ studyCalc('frm1','valuation','duration-loss','%',(a,b,c)=>{
   const duration=a+1,shift=10*b+c;
   return [`A bond has modified duration of ${duration} years. Its yield rises by ${shift} basis points. Ignoring convexity, what is the estimated percentage price loss, expressed as a positive magnitude?`,
     duration*shift/100,(duration+1)*shift/100,(duration-1)*shift/100,duration*shift/200,
+    shift/100,duration*shift/50,(duration+1)*shift/50,
     `Multiply modified duration by the yield increase in decimal form and convert the result to percent. The loss magnitude is ${duration} × ${shift} ÷ 100 = #.`,
     `Each year of duration adds about ${shift} basis points of loss. The total is #.`];
 },(d,bp)=>100*d*(bp/10000));
@@ -220,6 +228,7 @@ studyCalc('frm1','valuation','binomial-call','$',(a,b,c)=>{
   const up=110+2*a,down=90-b,r=c,p=(100+r-down)/(up-down),payoff=up-100;
   return [`A non-dividend stock at $100 will be worth $${up} or $${down} in one year. The annual risk-free rate is ${r}%. In this one-step model, what is the price of a European call struck at $100 expiring then?`,
     p*payoff/(1+r/100),p*payoff,payoff/2,payoff/(1+r/100),
+    (1-p)*payoff/(1+r/100),payoff/(2*(1+r/100)),p*payoff/(1+r/100)**2,(100-down)*payoff/(up-down)/(1+r/100),payoff,0,
     `The risk-neutral up probability is (${100+r} − ${down}) ÷ (${up} − ${down}). Only the up state pays $${payoff}. Weight that payoff by the probability and discount for one year at ${r}% to get #.`,
     `Use the up probability that makes the stock grow at the cash rate. Discount the weighted $${payoff} payoff to get #.`];
 },(s,u,d,r,k)=>((u-k)/(u-d))*(s-d/(1+r/100)));
@@ -228,6 +237,7 @@ studyCalc('frm2','market','expected-exceptions',' breaches',(a,b)=>{
   const days=200+10*a,confidence=90+b;
   return [`A correctly calibrated daily VaR model for a continuous loss distribution uses ${confidence}% confidence. Over ${days} trading days, what is the expected number of losses exceeding VaR?`,
     days*(100-confidence)/100,days*confidence/100,days*(100-confidence)/200,days*(100-confidence)/50,
+    (100-confidence),days*(100-confidence)**2/10000,days*(1-(confidence/100)**2),
     `The probability of exceeding VaR is ${100-confidence}% each day. Multiplying by ${days} days gives # in expectation. The observed count must be whole, but its mean can be fractional.`,
     `Multiply the daily chance of a breach by the number of days. The average count is #.`];
 },(p,n)=>n-n*p/100);
@@ -236,6 +246,7 @@ studyCalc('frm2','market','ewma-volatility','%',(a,b,c)=>{
   const vol=a,shock=b+10,weight=90+c,variance=(vol*vol*weight+shock*shock*(100-weight))/100;
   return [`A desk’s previous daily volatility estimate is ${vol}%. The latest zero-mean return shock has magnitude ${shock}%. An EWMA puts ${weight}% weight on old variance. What is the updated daily volatility?`,
     Math.sqrt(variance),(vol*weight+shock*(100-weight))/100,Math.sqrt((vol*vol+shock*shock)/2),Math.sqrt((vol*vol*(100-weight)+shock*shock*weight)/100),
+    vol,shock,Math.sqrt(vol*vol*weight/100),shock*Math.sqrt(1-weight/100),
     `Weight the squared previous volatility by ${weight}% and the squared shock by ${100-weight}%. The square root of their weighted sum gives #.`,
     `Square each input first, take the weighted average, then take the square root. The new volatility is #.`];
 },(v,x,w)=>Math.sqrt(x*x+(v*v-x*x)*w/100));
@@ -244,6 +255,7 @@ studyCalc('frm2','credit','lending-loss','$ million',(a,b,c)=>{
   const exposure=100+20*a,p=b+1,recovery=5*c+10;
   return [`A loan has fixed exposure at default of $${exposure}m, a one-year default probability of ${p}% and a fixed recovery rate of ${recovery}%. Ignoring discounting, what is its expected one-year credit loss?`,
     exposure*p*(100-recovery)/10000,exposure*p/100,exposure*p*recovery/10000,exposure*(100-recovery)/100,
+    exposure*p*p*(100-recovery)/1e6,exposure*p*(1-recovery/100)**2/100,exposure*p*(100-recovery)*recovery/1e6,exposure*p*(100+recovery)/10000,
     `Loss given default is ${100-recovery}% of exposure. Multiply $${exposure}m by ${p}% and by ${100-recovery}% to get #.`,
     `Weight the unrecovered part of the loan by the chance of default. The expected loss is #.`];
 },(e,p,r)=>p/100*(e-e*r/100));
@@ -252,6 +264,7 @@ studyCalc('frm2','credit','net-collateral-exposure','$ million',(a,b,c)=>{
   const positive=a+25,negative=b+1,collateral=c+1;
   return [`Within one enforceable netting set, a dealer has $${positive}m of receivables and $${negative}m of payables at market value. It holds $${collateral}m of qualifying cash collateral. Ignoring future changes, what is its unsecured current exposure?`,
     positive-negative-collateral,positive-negative,positive-collateral,positive+negative-collateral,
+    Math.max(0,positive-negative-2*collateral),Math.max(0,positive-2*negative-collateral),Math.max(0,positive-2*(negative+collateral)),
     `Subtract payables from receivables, then deduct collateral and floor the result at zero. Here $${positive}m − $${negative}m − $${collateral}m = #.`,
     `The payable and cash collateral both reduce what the dealer could lose now. That leaves #.`];
 },(x,y,c)=>Math.max(0,x-(y+c)));
@@ -260,6 +273,7 @@ studyCalc('frm2','operational','frequency-severity','$',(a,b,c)=>{
   const annual=a+3,severity=b*1000+500,cost=100*c;
   return [`A bank expects ${annual} processing errors per year. Each error causes a mean direct loss of $${severity} plus a fixed $${cost} handling cost. Frequency and severity are independent. What is mean annual loss including handling costs?`,
     annual*(severity+cost),annual*severity,annual*severity+cost,annual*(severity-cost),
+    annual*(severity+2*cost),annual*(severity+cost)+cost,(annual+1)*(severity+cost),annual*cost,
     `Add handling costs to the mean loss for each event. Multiply $${severity+cost} per error by ${annual} expected errors to get # per year.`,
     `Every error costs the direct loss plus handling. Multiply their sum by expected errors for #.`];
 },(n,s,c)=>n*s+n*c);
@@ -268,6 +282,8 @@ studyCalc('frm2','liquidity','stable-funding-ratio','%',(a,b,c)=>{
   const available=800+50*a,base=700+20*b,extra=10*c;
   return [`A bank has $${available}m of available stable funding and $${base}m of required stable funding. A new position adds $${extra}m to required stable funding only. What is the revised net stable funding ratio?`,
     100*available/(base+extra),100*available/base,100*(available+extra)/base,100*(base+extra)/available,
+    100*available/(base+2*extra),100*(available-extra)/(base+extra),100*available/(base-extra),
+    100*available/(base+available+extra),100*(available+base)/(base+extra),
     `Divide available stable funding by revised required stable funding. $${available}m ÷ $${base+extra}m gives #.`,
     `Add the extra funding requirement to the bottom of the ratio. The available amount covers # of that total.`];
 },(a,b,c)=>100/(b/a+c/a));
@@ -276,6 +292,7 @@ studyCalc('frm2','investment','active-information-ratio','',(a,b,c)=>{
   const fund=a+10,index=b,tracking=c+1;
   return [`A mandate’s annualized mean return is ${fund}% and its benchmark’s is ${index}%. Its annualized tracking error is ${tracking}%. What is the information ratio?`,
     (fund-index)/tracking,fund/tracking,(fund+index)/tracking,(fund-index)/index,
+    (fund-index)/(tracking+index),index/tracking,(fund-index)/(tracking+fund),fund-index,
     `Divide the fund’s annualized mean active return of ${fund-index} percentage points by the tracking error of ${tracking} percentage points. The ratio is #.`,
     `Subtract the benchmark return first. Divide the extra return by tracking error to get #.`];
 },(f,i,s)=>f/s-i/s);
@@ -285,6 +302,7 @@ studyCalc('frm1','valuation','delta-neutral-shares',' shares',(a,b,c)=>{
   const n=10+2*a,delta=(b+2)/15,deltaText=delta.toFixed(2),shares=n*100*Number(deltaText),held=10*c;
   return [`A dealer is short ${n} call contracts on a stock. Each covers 100 shares and has a long-call delta of ${deltaText}. The dealer already holds ${held} shares. How many additional shares should the dealer buy for a delta-neutral position?`,
     shares-held,shares,shares+held,n*100-shares-held,
+    shares-2*held,shares/2-held,held,n*100-held,n*100+held,
     `Short calls contribute negative delta. The hedge needs ${n} × 100 × ${deltaText} shares in total. Subtract the ${held} shares already held to get #.`,
     `Find the shares needed to offset the calls, then deduct what the dealer owns. Buy #.`];
 },(n,size,d,h)=>n*size*d-h);
@@ -293,6 +311,7 @@ studyCalc('frm1','products','fra-upfront-settlement','$',(a,b,c)=>{
   const notional=(a+2)*100000,rate=2+b/4,ref=rate+c/4,interest=notional*(ref-rate)/200;
   return [`A firm pays a fixed annual rate of ${rate}% and receives a reference rate of ${ref}% on a $${notional} forward rate agreement. For a year fraction of 0.5, what cash does it receive at the start of the interest period? Use simple discounting at the reference rate.`,
     interest/(1+ref/200),interest,interest/(1+rate/200),interest*2/(1+ref/200),
+    interest/2/(1+ref/200),interest/(1+ref/100),interest/(1+ref/100)**2,interest*2,notional*ref/200,interest*rate/ref/(1+ref/200),
     `The end-of-period difference is $${notional} × (${ref}% − ${rate}%) × 0.5. Settlement happens early, so divide by 1 + ${ref}% × 0.5 to receive #.`,
     `The floating rate is higher. Discount the half-year interest difference because the firm gets paid up front. It receives #.`];
 },(fixed,ref,n,t)=>n*t*(ref-fixed)/(100+t*ref));
@@ -302,6 +321,7 @@ studyCalc('frm1','quantitative','forecast-residual','',(a,b,c)=>{
   const prediction=intercept+slope*x;
   return [`A regression has intercept ${intercept} and slope ${slope}. At a predictor value of ${x}, the observed response is ${y}. What is the residual, defined as observed minus fitted?`,
     y-prediction,prediction,y-slope*x,y-intercept,
+    -slope*x+intercept,y-intercept-x,y-intercept-2*slope*x,prediction-y,y+prediction,
     `The fitted response is ${intercept} + ${slope} × ${x}. Subtract that prediction from the observed value of ${y}. The residual is #.`,
     `The observation is # above the model’s prediction. Include the intercept when you predict it.`];
 },(i,b,x,y)=>y-i-b*x);
@@ -310,6 +330,7 @@ studyCalc('frm2','market','empirical-tail-mean','$ million',(a,b,c)=>{
   const x=10+a,y=x+b,z=y+c;
   return [`A historical simulation has 120 equally likely loss scenarios. The three largest losses are $${z}m, $${y}m and $${x}m. Estimate 97.5% expected shortfall using the average loss in the worst tail, without interpolation.`,
     (z+y+x)/3,(z+y)/2,z,x,
+    (x+y)/2,(x+z)/2,y,(x+y+z)/120,(x+y+z)/2,
     `The worst 2.5% of 120 scenarios contains three losses. Their mean is (${z} + ${y} + ${x}) ÷ 3 = #.`,
     `Average the three worst outcomes. A single large loss alone does not measure the tail average. The result is #.`];
 },(n,z,y,x,p)=>(x+y+z)/(n*(100-p)/100));
@@ -319,6 +340,7 @@ studyCalc('frm2','liquidity','lcr-inflow-cap','%',(a,b,c)=>{
   const net=out-Math.min(inflow,.75*out);
   return [`A bank has $${liquid}m of eligible high-quality liquid assets. Its 30-day stressed outflows are $${out}m and qualifying inflows before the cap are $${inflow.toFixed(2)}m. With an inflow cap of 75% of outflows, what is the liquidity coverage ratio?`,
     100*liquid/net,100*liquid/out,100*net/liquid,100*liquid/(out-.75*inflow),
+    100*liquid/(out-inflow),100*(liquid+inflow)/net,100*liquid/(net*.75),
     `Recognized inflows are the smaller of $${inflow.toFixed(2)}m and 75% of $${out}m. Divide liquid assets by the remaining $${net.toFixed(2)}m in net outflows. The ratio is #.`,
     `Limit the inflow credit first, then compare the liquid buffer with what still needs paying. It covers # of that need.`];
 },(assets,days,out,inc,cap)=>100*assets/Math.max(out-inc,out*(1-cap/100)));
@@ -327,6 +349,7 @@ studyCalc('frm2','credit','borrower-concentration','',(a,b,c)=>{
   const x=10+a,y=20+2*b,z=100-x-y;
   return [`A lender’s only three borrowers represent ${x}%, ${y}% and ${z}% of exposure. What is the Herfindahl–Hirschman index on the scale from 0 to 10,000?`,
     x*x+y*y+z*z,z*z,(x+y)**2+z*z,10000-x*x-y*y-z*z,
+    x*x+y*y,100,(x+z)**2+y*y,
     `Square each percentage share separately, then add. ${x}² + ${y}² + ${z}² gives # on the stated scale.`,
     `Each borrower contributes the square of its share. Add those squares for a concentration score of #.`];
 },(x,y,z)=>Math.pow(x,2)+Math.pow(y,2)+Math.pow(z,2));
@@ -335,6 +358,7 @@ studyCalc('frm2','liquidity','repo-haircut-change','$ million',(a,b,c)=>{
   const value=100+10*a,h0=b,h1=h0+c;
   return [`A desk borrows the maximum against $${value}m of unchanged collateral. The repo haircut increases from ${h0}% to ${h1}%. With no additional collateral, how much cash financing is lost? Define the haircut as a percentage of collateral value.`,
     value*(h1-h0)/100,value*h1/100,value*h0/100,value*(1-h1/100),
+    value*h0/100*(h1-h0)/100,value*(h1-h0)/(100+h0),value*(h1-h0)/100*(1-h1/100),value*(h0+h1)/100,
     `Funding equals collateral value times one minus the haircut. The reduction is $${value}m × (${h1}% − ${h0}%) = #.`,
     `Only the extra haircut reduces existing funding. Multiply that change by the collateral value to get #.`];
 },(v,oldRate,newRate)=>v*(1-oldRate/100)-v*(1-newRate/100));

@@ -124,24 +124,10 @@ function studyCases(id,topic,rows){
   }
 }
 function studyCalc(id,topic,skill,unit,create,check){
-  const family=registerSkill(id,topic,skill);
-  studyChecks.set(family,check);
+  const family=id+':'+skill;
   const seed=Array.from(family).reduce((n,ch)=>(Math.imul(n,31)+ch.charCodeAt(0))>>>0,0);
-  const cards=[],prompts=new Set();
-  for(let i=0;i<729&&cards.length<48;i++){
-    const j=(i*139+seed)%729;
-    const [prompt,right,b,c,d,full,simple]=create(j%9+1,Math.floor(j/9)%9+1,Math.floor(j/81)+1);
-    if(prompts.has(prompt))continue;
-    const numbers=[right,b,c,d];
-    if(!numbers.every(Number.isFinite))throw Error('Invalid number for '+family);
-    const choices=numbers.map(n=>formatValue(n,unit));
-    if(new Set(choices.map(displayedNumber)).size!==choices.length)continue;
-    prompts.add(prompt);
-    const fill=text=>text.replaceAll('#',()=>choices[0]);
-    // Use the input tuple as the variant ID so edits to unrelated templates
-    // cannot shift the meaning of an existing saved answer.
-    cards.push(addQuestion(id,topic,family,j,prompt,choices,fill(full),fill(simple),true));
-  }
-  if(!cards.length)throw Error('No distinct inputs for '+family);
-  varyRanks(cards,seed);
+  const plans=calculationSet(family,4,unit,seed,create);
+  registerSkill(id,topic,skill);
+  studyChecks.set(family,check);
+  addCalculations(id,topic,family,plans);
 }

@@ -41,7 +41,8 @@ function start(storage = new Map(), revision = '') {
     bank, topicKeys, get state(){return state}, session, current, pool, draw, here, choose, advance, run,
     makeRound, concepts, cases27, restore, pathKeys, score, xp, today, byID, study, change, settings, pathway, reviewIds,
     blueprint, mixCounts, topicLabel, modal: () => dialog.innerHTML, keyPress, selectCorrect, explaining,
-    programOf, tracks, programs, trackIds, trackName, studyChecks, studyObjectives, studyCases,
+    programOf, tracks, programs, trackIds, trackName, studyChecks, studyObjectives, studyCases, studyCalc,
+    choiceSources, calculationSet, drill, withMistake, explanation, questionFor,
     samplingTargets, isCfa, hints, element: id => el(id).innerHTML,
     view: () => el('workspace').innerHTML
   })`, context);
@@ -724,4 +725,72 @@ test('practice results handle all correct, all incorrect and an optional explana
     assert.equal(learningRecord(app),record);
     app.run('again');
   }
+});
+
+test('a worked mistake appears only for the chosen value and stays out of correct and simple feedback',()=>{
+  const app=start();
+  const q=app.bank.find(q=>q.level===1&&q.mistake);
+  const attempt=choice=>{
+    app.current().practice.all=app.makeRound([q.id],'Practice','all');
+    app.choose(app.here(app.session()).order.indexOf(choice));
+    app.advance();
+  };
+  attempt(q.choices.indexOf(q.mistake.value));
+  assert.ok(app.view().includes(q.mistake.reason));
+  app.run('flip');
+  assert.ok(app.view().includes(q.simple)&&!app.view().includes(q.mistake.reason));
+  app.run('flip');
+  attempt(q.choices.findIndex((v,i)=>i&&v!==q.mistake.value));
+  assert.ok(!app.view().includes(q.mistake.reason));
+  attempt(0);app.run('explain');
+  assert.ok(app.modal().includes(q.full)&&!app.modal().includes(q.mistake.reason));
+});
+
+test('older calculation attempts preserve credit and the original tax assumption without relabeling choices',()=>{
+  const key='finch-cfa-v1',storage=new Map();
+  const app=start(storage);
+  app.run('level','cfp');
+  const id='cfp:tax-equivalent-yield-164',p=app.current();
+  p.practice.all=app.makeRound([id],'Practice','all');
+  p.guessed=[id];p.saved=[id];
+  const card=app.here(app.session());
+  app.choose(card.order.indexOf(0));app.advance();
+  const old=JSON.parse(storage.get(key));
+  old.version=3;
+  storage.set(key,JSON.stringify(old));
+  const migrated=start(storage);
+  assert.equal(migrated.xp(),10);
+  assert.ok(migrated.view().includes('3.41%'));
+  assert.ok(migrated.view().includes('assumed tax rate of 15%'));
+  assert.equal((migrated.view().match(/data-act="pick"/g)||[]).length,1);
+  migrated.run('explain');assert.ok(migrated.modal().includes('3.41%'));migrated.run('close');
+  const resumed=start(storage);
+  assert.equal(resumed.view(),migrated.view());
+  assert.deepEqual([...resumed.current().saved],[id]);
+  resumed.run('nav','review');resumed.run('reviewType','guessed');resumed.run('reviewAll');
+  assert.equal(resumed.here(resumed.session()).id,id);
+  assert.ok(resumed.view().includes('2027')&&!resumed.view().includes('assumed tax rate'));
+  assert.equal((resumed.view().match(/data-act="pick"/g)||[]).length,4);
+  assert.equal(resumed.xp(),10);
+});
+
+test('moved topics keep old sessions and require an ungraded numerical selection to be made again',()=>{
+  const storage=new Map(),key='finch-cfa-v1',app=start(storage);
+  app.run('level','caia2');
+  const fx=app.bank.find(q=>q.family==='caia2:currency-compounded-return');
+  const p=app.current();
+  p.topic='cvol';
+  p.practice.cvol=app.makeRound([fx.id],'Practice','cvol');
+  app.choose(2);
+  const old=JSON.parse(storage.get(key));
+  old.version=3;
+  storage.set(key,JSON.stringify(old));
+  const migrated=start(storage);
+  assert.equal(migrated.here(migrated.session()).pick,null);
+  assert.ok(migrated.view().includes(fx.q));
+  const resumed=start(storage);
+  assert.equal(resumed.here(resumed.session()).id,fx.id);
+  assert.equal(resumed.today(),0);
+  assert.ok(!resumed.pool('cvol').some(q=>q.family===fx.family));
+  assert.ok(resumed.pool('crisk').some(q=>q.id===fx.id));
 });
