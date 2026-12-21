@@ -4,13 +4,29 @@ The [Android and iOS projects](mobile/README.md) bundle the practice content for
 
 [**Download the source from GitHub**](https://github.com/zhiqi-mathias/Finch-CFA-Practice/archive/refs/heads/main.zip) · [Browse the repository](https://github.com/zhiqi-mathias/Finch-CFA-Practice) · [Try the hosted demo](https://finch-cfa-study.quick-badge-0539.chatgpt.site/)
 
-Finch is a free, open-source study app. Choose **CFA**, **FRM**, **CAIA** or **CFP** in the exam switcher. Select a level or part where applicable, then answer ten multiple-choice questions. Choose **Standard** for the reasoning and calculation or **Simple** for a short explanation in plain language. You can switch between them after checking your answer.
+Finch is a free, open-source study app. Choose **CFA**, **FRM**, **CAIA** or **CFP** in the exam switcher. Select a level or part where applicable, then pick **Quick drills** or, for CFA and FRM, **Exam format**. Choose **Standard** for the reasoning and calculation or **Simple** for a short explanation in plain language. You can switch between them after checking your answer.
 
 - **Practice** mixes topics or focuses on one subject. Finch remembers the last level or part you used in each program.
-- **Tests** offers untimed sets of up to 40 questions, with a score and a chance to retry mistakes.
+- **Tests** offers quick sets of up to 40 questions and separate full-length CFA and FRM practice papers.
 - **Review** separates mistakes, guesses and bookmarks. Answer a missed question correctly to clear it from Mistakes.
 
 Tap the moon beside the sound button for **Night** mode, or the sun to return to **Light**. In **Settings → Appearance**, choose **System** to follow your device again. Finch remembers the preference locally across all exams.
+
+## Exam format for CFA and FRM
+
+Select **Practice → Exam format** for a short session or **Tests → Exam format → Full-length practice** for a complete paper. Times are pacing guides. You can close a session and pick it up on the same device. Short sessions and full papers draw from the same pool.
+
+| Track | Full paper | Multiple-choice pool | Calculations in that pool |
+| --- | --- | ---: | ---: |
+| CFA I | 180 questions | 180 | 75 |
+| CFA II | 22 cases with 4 questions each | 88 | 33 |
+| CFA III | 11 multiple-choice cases and 11 written cases | 88 | 39 |
+| FRM I | 100 questions | 100 | 55 |
+| FRM II | 80 questions | 80 | 33 |
+
+Across all three CFA III pathways, the written pool has 21 cases with 63 parts, including 21 calculations. Your paper includes 15 core cases and 7 cases in your chosen pathway. Type your answer, compare it with the model answer and score it against individual criteria. A wrong selection blocks credit for its justifications. Self-assessment works offline.
+
+All 536 multiple-choice questions and 63 written parts are independent, original simulations. Neither CFA Institute nor GARP is affiliated with Finch or has authorized or endorsed these materials. See [how the exam bank is checked](condition/README.md).
 
 ### When you get an answer right
 
@@ -31,7 +47,7 @@ Each exam, part or level has separate unfinished sessions, history, bookmarks, g
 | CAIA | Level I covers asset classes and investment foundations. Level II covers institutional allocation, manager selection and portfolio risk. | [2027 CAIA curriculum](https://caia.org/explore-the-curriculum/) and [exam handbook](https://caia.org/curriculum-study-tools/) |
 | CFP (U.S.) | One exam covering all eight CFP Board domains, including tax planning, estate planning and psychology | [CFP Board domains](https://www.cfp.net/certification-process/exam-requirement/about-the-cfp-exam/what-youll-be-tested-on) and [exam format](https://www.cfp.net/certification-process/exam-requirement/about-the-cfp-exam/exam-format) |
 
-Finch uses original standalone drills for selected learning outcomes. The app does not grade CFA Level III or CAIA Level II written responses or simulate full CFP case studies. CAIA practice weights are Finch’s own allocations and include topics assessed through written responses. FRM and CFP practice uses approximate topic weights. Always check the official materials for current rules, tax limits and full exam coverage.
+CAIA and CFP use standalone drills. CAIA Level II written responses and full CFP case studies are outside this practice bank. CAIA practice weights are Finch’s own allocations and include topics assessed through written responses. FRM and CFP practice uses approximate topic weights. Always check the official materials for current rules, tax limits and full exam coverage.
 
 ## Practicing for the 2027 CFA exams
 
@@ -43,7 +59,7 @@ New mixed rounds and tests use target weights within the published exam ranges. 
 
 The [CFA Institute 2027 topic weights](https://www.cfainstitute.org/programs/cfa-program/candidate-resources/cbok) put Level I Ethics at 10–15% and Quantitative Methods at 11–14%. The in-app guide shows all three levels. The precise targets within each range are Finch’s choices.
 
-Finch provides independent practice for selected learning outcomes. It uses standalone multiple-choice questions at every level. Use CFA Institute materials for full curriculum coverage, vignette sets, Level III written responses, practical skills modules and mock exams.
+Finch provides independent practice for selected learning outcomes. Quick drills use standalone multiple-choice questions at every level. Use CFA Institute materials for full curriculum coverage, vignette sets, Level III written responses, practical skills modules and mock exams.
 
 ### CFA Institute references
 
@@ -54,9 +70,9 @@ Finch provides independent practice for selected learning outcomes. It uses stan
 
 ## CFA Level III pathways
 
-Select **Level III**, then choose **Portfolio Management**, **Private Markets** or **Private Wealth**. Each choice gives you 837 exercises, including 681 shared core exercises and 156 exercises for that pathway.
+Select **Level III**, then choose **Portfolio Management**, **Private Markets** or **Private Wealth**. In Quick drills, each choice gives you 837 exercises, including 681 shared core exercises and 156 exercises for that pathway.
 
-Mixed rounds include 7 core questions and 3 from your pathway. Mixed tests use the same proportions. For focused practice, choose **Core only**, **Pathway only** or a specific core topic under **Topic**.
+Mixed quick rounds include 7 core questions and 3 from your pathway. Mixed tests use the same proportions. For focused practice, choose **Core only**, **Pathway only** or a specific core topic under **Topic**.
 
 Change **Pathway** anytime to switch tracks. Finch remembers each pathway’s unfinished rounds, tests and test history in this browser. Review shows core questions and questions from the selected pathway. Choose **All pathways** to access all 1,149 Level III exercises and resume rounds started before pathway selection was introduced.
 
@@ -76,7 +92,7 @@ Finch saves progress in the current browser's local storage. A new device, a dif
 
 Click the streak or XP counter to open **Your progress**. **Reset progress** asks for confirmation before clearing Finch data for every exam in this browser. When an older save is incomplete, Finch keeps valid scores, settings and review entries. Bookmarks and mistakes for replaced questions move to equivalent practice. An incompatible round can restart without affecting recorded XP or test history.
 
-## Question bank
+## Quick drills question bank
 
 ### CFA
 

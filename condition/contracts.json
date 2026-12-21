@@ -1,0 +1,533 @@
+{
+  "L1": {
+    "system": "Write independent CFA Level I practice material from an abstract learning goal. Return only a JSON object conforming to the schema.",
+    "writer": "Author one original {topic} exercise on {desc}. {difficulty_tier} Use only the specified principle. Do not imitate or reuse any existing question. Avoid stock fictional names, absolute answers, negative stems, combined choices and clues to the key. Supply a plain arithmetic expression per numeric option in display units. Leave expressions empty for prose. Include a solution and explain the specific errors behind the distractors. Give all numeric alternatives matching units and precision in ascending order. Use three choices and put verbal choices in ascending length order. Use a precise comparative qualifier. End computational stems with closest to: and attach currency codes directly to amounts. Create one {item_type} item of {stem_word_budget} suitable for 90 seconds. Use roles instead of names and separate numeric options by at least 0.5 percent.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "is_calculation": {
+          "type": "boolean"
+        },
+        "stem": {
+          "type": "string"
+        },
+        "options": {
+          "type": "object",
+          "properties": {
+            "A": {
+              "type": "string"
+            },
+            "B": {
+              "type": "string"
+            },
+            "C": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "A",
+            "B",
+            "C"
+          ],
+          "additionalProperties": false
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        "calc_expressions": {
+          "type": "object",
+          "properties": {
+            "A": {
+              "type": "string"
+            },
+            "B": {
+              "type": "string"
+            },
+            "C": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "A",
+            "B",
+            "C"
+          ],
+          "additionalProperties": false
+        },
+        "distractor_rationale": {
+          "type": "string"
+        },
+        "explanation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "is_calculation",
+        "stem",
+        "options",
+        "answer",
+        "calc_expressions",
+        "distractor_rationale",
+        "explanation"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "L2": {
+    "system": "Write independent CFA Level II practice material from an abstract learning goal. Return only a JSON object conforming to the schema.",
+    "writer": "Author one original {topic} exercise on {desc}. {difficulty_tier} Use only the specified principle. Do not imitate or reuse any existing question. Avoid stock fictional names, absolute answers, negative stems, combined choices and clues to the key. Supply a plain arithmetic expression per numeric option in display units. Leave expressions empty for prose. Include a solution and explain the specific errors behind the distractors. Give all numeric alternatives matching units and precision in ascending order. Use three choices and put verbal choices in ascending length order. Use a precise comparative qualifier. End computational stems with closest to: and attach currency codes directly to amounts. Write three or four paragraphs supported by one or two numbered Markdown exhibits. Draft four questions in order ({q1t}, {q2t}, {q3t}, {q4t}), each 12 to 30 words. Each must use the vignette and stand on its own. Never use or reveal another result. Allow 12 minutes in total. Use 350 to 550 words of prose. Emphasize analysis and valuation. Ethics may omit tables.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "vignette": {
+          "type": "string"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "is_calculation": {
+                "type": "boolean"
+              },
+              "stem": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "A": {
+                    "type": "string"
+                  },
+                  "B": {
+                    "type": "string"
+                  },
+                  "C": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "additionalProperties": false
+              },
+              "answer": {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B",
+                  "C"
+                ]
+              },
+              "calc_expressions": {
+                "type": "object",
+                "properties": {
+                  "A": {
+                    "type": "string"
+                  },
+                  "B": {
+                    "type": "string"
+                  },
+                  "C": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "additionalProperties": false
+              },
+              "distractor_rationale": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "is_calculation",
+              "stem",
+              "options",
+              "answer",
+              "calc_expressions",
+              "distractor_rationale",
+              "explanation"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "vignette",
+        "questions"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "L3": {
+    "system": "Write independent CFA Level III practice material from an abstract learning goal. Return only a JSON object conforming to the schema.",
+    "writer": "Author one original {topic} exercise on {desc}. {difficulty_tier} Use only the specified principle. Do not imitate or reuse any existing question. Avoid stock fictional names, absolute answers, negative stems, combined choices and clues to the key. Supply a plain arithmetic expression per numeric option in display units. Leave expressions empty for prose. Include a solution and explain the specific errors behind the distractors. Give all numeric alternatives matching units and precision in ascending order. Use three choices and put verbal choices in ascending length order. Use a precise comparative qualifier. End computational stems with closest to: and attach currency codes directly to amounts. Write three or four paragraphs supported by one or two numbered Markdown exhibits. Draft four questions in order ({q1t}, {q2t}, {q3t}, {q4t}), each 12 to 30 words. Each must use the vignette and stand on its own. Never use or reveal another result. Allow 12 minutes in total. Use 320 to 520 words of prose for a portfolio decision with interacting constraints. Cover {pathway_or_core}.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "vignette": {
+          "type": "string"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "is_calculation": {
+                "type": "boolean"
+              },
+              "stem": {
+                "type": "string"
+              },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "A": {
+                    "type": "string"
+                  },
+                  "B": {
+                    "type": "string"
+                  },
+                  "C": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "additionalProperties": false
+              },
+              "answer": {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B",
+                  "C"
+                ]
+              },
+              "calc_expressions": {
+                "type": "object",
+                "properties": {
+                  "A": {
+                    "type": "string"
+                  },
+                  "B": {
+                    "type": "string"
+                  },
+                  "C": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "additionalProperties": false
+              },
+              "distractor_rationale": {
+                "type": "string"
+              },
+              "explanation": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "is_calculation",
+              "stem",
+              "options",
+              "answer",
+              "calc_expressions",
+              "distractor_rationale",
+              "explanation"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "vignette",
+        "questions"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "CR": {
+    "system": "Write independent CFA Level III practice material from an abstract learning goal. Return only a JSON object conforming to the schema.",
+    "writer": "Design an original 12-minute case on {topic} in {pathway_or_core}. Focus on {desc}. {difficulty_tier} Use three or four paragraphs (300 to 480 words), one or two numbered Markdown exhibits and three independent parts A through C. Begin each with a bold command verb. In A ask for a choice, put comma-separated alternatives on the next line in parentheses and request separate justifications. Require separate paragraphs with the CBT note. Award zero justification points for an incorrect choice. In B require a calculation, pure arithmetic expression and display value. In C ask for an explanation. Give 40 to 90 words of concise model-answer bullets per part and individual scoring criteria. Make criterion points add up to each part and the three parts to 12.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "vignette": {
+          "type": "string"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "part_id": {
+                "type": "string",
+                "enum": [
+                  "A",
+                  "B",
+                  "C",
+                  "D"
+                ]
+              },
+              "points": {
+                "type": "integer"
+              },
+              "is_calculation": {
+                "type": "boolean"
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "calc_expression": {
+                "type": "string"
+              },
+              "expected_numeric_answer": {
+                "type": "string"
+              },
+              "guideline_answer": {
+                "type": "string"
+              },
+              "rubric_items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "criterion": {
+                      "type": "string"
+                    },
+                    "points": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "criterion",
+                    "points"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "part_id",
+              "points",
+              "is_calculation",
+              "prompt",
+              "calc_expression",
+              "expected_numeric_answer",
+              "guideline_answer",
+              "rubric_items"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "vignette",
+        "parts"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "FRM": {
+    "system": "Write independent FRM practice material from an abstract learning goal. Return only a JSON object conforming to the schema.",
+    "writer": "Author one original {topic} exercise on {desc}. {difficulty_tier} Use only the specified principle. Do not imitate or reuse any existing question. Avoid stock fictional names, absolute answers, negative stems, combined choices and clues to the key. Supply a plain arithmetic expression per numeric option in display units. Leave expressions empty for prose. Include a solution and explain the specific errors behind the distractors. Give all numeric alternatives matching units and precision in ascending order. Create a Part {part} {item_type} question with four alternatives. {opener_style} Use ASCII math and separate currency codes from quantities with one space. Avoid teaching the relevant parameter, theory disclaimers and conspicuously long correct answers. Use 18 to 35 words for concept stems and 8 to 24 per prose choice. For calculations use 18 to 65 words, at most three decimals and at least one percent separation. End with a question mark or closest to:",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "is_calculation": {
+          "type": "boolean"
+        },
+        "stem": {
+          "type": "string"
+        },
+        "options": {
+          "type": "object",
+          "properties": {
+            "A": {
+              "type": "string"
+            },
+            "B": {
+              "type": "string"
+            },
+            "C": {
+              "type": "string"
+            },
+            "D": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "additionalProperties": false
+        },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ]
+        },
+        "calc_expressions": {
+          "type": "object",
+          "properties": {
+            "A": {
+              "type": "string"
+            },
+            "B": {
+              "type": "string"
+            },
+            "C": {
+              "type": "string"
+            },
+            "D": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "additionalProperties": false
+        },
+        "distractor_rationale": {
+          "type": "string"
+        },
+        "explanation": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "is_calculation",
+        "stem",
+        "options",
+        "answer",
+        "calc_expressions",
+        "distractor_rationale",
+        "explanation"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "set_solver": {
+    "type": "object",
+    "properties": {
+      "answers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "q_num": {
+              "type": "integer"
+            },
+            "chosen": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B",
+                "C"
+              ]
+            },
+            "ambiguous": {
+              "type": "boolean"
+            },
+            "curriculum_accurate": {
+              "type": "boolean"
+            },
+            "brief_work": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "q_num",
+            "chosen",
+            "ambiguous",
+            "curriculum_accurate",
+            "brief_work"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "has_cross_question_dependency_or_leakage": {
+        "type": "boolean"
+      },
+      "leakage_note": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "answers",
+      "has_cross_question_dependency_or_leakage",
+      "leakage_note"
+    ],
+    "additionalProperties": false
+  },
+  "align": {
+    "type": "object",
+    "properties": {
+      "all_parts_unambiguous_and_aligned": {
+        "type": "boolean"
+      },
+      "has_cross_part_dependency": {
+        "type": "boolean"
+      },
+      "curriculum_accurate": {
+        "type": "boolean"
+      },
+      "score_earned_out_of_12": {
+        "type": "integer"
+      },
+      "issues": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "all_parts_unambiguous_and_aligned",
+      "has_cross_part_dependency",
+      "curriculum_accurate",
+      "score_earned_out_of_12",
+      "issues"
+    ],
+    "additionalProperties": false
+  },
+  "openers": {
+    "direct_object": "Lead with the instrument, portfolio or model. Avoid a bank or analyst as the subject.",
+    "direct_question": "Ask a direct question immediately.",
+    "second_person_you": "Place the reader in a professional role using You or Your.",
+    "ordinary_desk_or_person": "Begin with a specific institution, trading desk or practitioner. Keep the setting brief."
+  },
+  "tiers": {
+    "Easy": "Apply one principle or a single arithmetic step (80 to 85 percent target).",
+    "Standard": "Apply one or two related steps in context with realistic mistakes (65 to 72 percent target).",
+    "Hard": "Integrate two rules or adjust a multistep calculation for timing, tax or convention (50 to 60 percent target)."
+  }
+}

@@ -1,8 +1,8 @@
 {
   "name": "Finch Exam Practice",
   "defaultLanguage": "en-US",
-  "version": "1.0.0",
-  "build": 1,
+  "version": "1.1.0",
+  "build": 2,
   "proposedIdentifier": "io.github.zhiqimathias.finchpractice",
   "category": "Education",
   "pricing": {
@@ -28,8 +28,8 @@
   "appStore": {
     "subtitle": "Offline finance exam prep",
     "keywords": "cfa,frm,caia,cfp,finance,exam,study,questions,quiz,calculator,investing,risk",
-    "promotionalText": "Study at your own pace with 7,236 questions and calculation variants. Pick an exam, check your reasoning and revisit lucky guesses offline."
+    "promotionalText": "Practice offline with CFA and FRM papers, case exhibits and CFA Level III written responses. Check explanations and revisit lucky guesses."
   },
-  "description": "Practice finance exam questions wherever you are. Choose a quick round, focus on one topic or take an untimed test with up to 40 questions.\n\nFinch includes 7,236 original exercises, including numerical variations across 136 calculation templates. Choose CFA Levels I–III and the Level III pathways, FRM Parts I and II, CAIA Levels I and II, or U.S. CFP.\n\nCheck the reasoning after any answer. Switch between a worked explanation and a short, plain-language explanation. Flag a lucky guess for review without losing points. Keep mistakes, guesses and bookmarks separate.\n\nUse the built-in calculator for numerical questions. Track your progress and set a daily goal. Everything you need to practice is included in the download.\n\nOne purchase. No subscriptions, advertising, sign-in or tracking. Progress stays on this device. There is no cloud backup or synchronization. Deleting the app and its data removes your progress.\n\nFinch is an independent study tool. It does not provide investment advice, official exam questions or written-response grading. It is not affiliated with or endorsed by CFA Institute, GARP, CAIA Association or CFP Board.",
-  "reviewNotes": "No demo account is needed. Launch with network access disabled. Choose an exam and open Settings for level and topic. Select an answer and choose Check answer. Correct answers offer Show explanation and I guessed. On numerical questions Calculator opens a keypad. Open the XP total to view Privacy & storage or reset local progress. The app bundles all content, has no server and does not process payments. Purchases are handled by the store."
+  "description": "Practice finance exam questions wherever you are. Choose a quick round, focus on one topic or try a full-length CFA or FRM practice paper.\n\nFinch includes 7,236 quick drills, including numerical variations across 136 calculation templates. Choose CFA Levels I–III and the Level III pathways, FRM Parts I and II, CAIA Levels I and II, or U.S. CFP.\n\nExam format adds 536 multiple-choice questions and 63 written parts across CFA and FRM. Work through case exhibits and use detailed criteria to mark your own CFA Level III responses.\n\nCheck the reasoning after any multiple-choice answer. Switch between a worked explanation and a short, plain-language explanation. Flag a lucky guess for review without losing points. Keep mistakes, guesses and bookmarks separate.\n\nUse the built-in calculator for numerical questions. Track your progress and set a daily goal. Everything you need to practice is included in the download.\n\nOne purchase. No subscriptions, advertising, sign-in or tracking. Progress stays on this device. There is no cloud backup or synchronization. Deleting the app and its data removes your progress.\n\nFinch is an independent study tool. It does not provide investment advice, official exam questions or automated assessment of written explanations. It is not affiliated with or endorsed by CFA Institute, GARP, CAIA Association or CFP Board.",
+  "reviewNotes": "No demo account is needed. Launch with network access disabled. Choose an exam and open Settings for level and topic. Select an answer and choose Check answer. Correct answers offer Show explanation and I guessed. On numerical questions Calculator opens a keypad. Open the XP total to view Privacy & storage or reset local progress. The app bundles all content, has no server and does not process payments. Purchases are handled by the store. In CFA Level III, choose a pathway and open Practice, Exam format, Written response to check draft persistence and self-marking."
 }

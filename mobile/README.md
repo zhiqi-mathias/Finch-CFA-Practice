@@ -2,6 +2,8 @@
 
 The Android and iOS apps bundle the same study engine and question bank as the open-source web edition. Each app has one local profile per installation. Settings, streaks, attempts, history and review items are independent of the website and any other device. None of the study flows require a connection.
 
+Run `node mobile/tests/exam.cjs` after bundling to exercise the CFA and FRM controls, offline case tables, draft recovery and score sheets. Use the same Chrome and Playwright setup as for the touch suite.
+
 ## Build the study document
 
 From the repository root, run `node mobile/bundle.cjs` using Node.js 20 or later. It creates `mobile/build/www/finch.html` with bundled case files, fonts, icons, license texts, local support information and a restrictive content security policy. The mobile edition loads only this document. It uses a native file bridge for progress. Double-clicking the document alone cannot provide native persistence.

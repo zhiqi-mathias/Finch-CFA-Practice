@@ -8,7 +8,7 @@ struct WebKitSmoke {
         let app = NSApplication.shared
         app.setActivationPolicy(.prohibited)
         Task { @MainActor in
-            do { try await verify(); print("WebKit passed offline startup, night mode, review, relaunch, failed reset, recovery and reset"); exit(0) }
+            do { try await verify(); print("WebKit passed offline startup, night mode, review, relaunch, failed reset, recovery, reset, cases and local written drafts"); exit(0) }
             catch { print("Failure", error); exit(1) }
         }
         app.run()
@@ -129,6 +129,26 @@ struct WebKitSmoke {
         let reset = StudyView(document: page, store: store)
         try await ready(reset.webView)
         try await check(reset.webView, "state.theme==='system' && xp()===0 && !state.levels.frm2.guessed.length && !state.levels.frm2.saved.length")
+        try await check(reset.webView, """
+            run('level',2);run('examMode','exam');run('examStart','sets');
+            session().cards.length===4 && document.querySelectorAll('.exam-case table').length>0
+        """)
+        try await check(reset.webView, """
+            run('level',3);run('pathway','private');run('examMode','exam');run('examStart','written');
+            const area=document.querySelector('textarea');
+            area.value='memo <local> & private';area.dispatchEvent(new Event('input',{bubbles:true}));
+            document.querySelectorAll('textarea').length===3 && !document.querySelector('.exam-check')
+        """)
+        try await Task.sleep(nanoseconds: 350_000_000)
         reset.stop()
+        let essay = StudyView(document: page, store: store)
+        try await waitFor(essay.webView, "document.querySelector('textarea')?.value==='memo <local> & private'")
+        try await check(essay.webView, """
+            document.querySelector('[data-act=essayChoice]').click();
+            document.querySelectorAll('textarea').forEach(t=>{t.value='my response';t.dispatchEvent(new Event('input',{bubbles:true}))});
+            document.querySelector('[data-act=essaySubmit]').click();
+            document.querySelectorAll('.exam-check').length>5 && document.querySelector('textarea').readOnly
+        """)
+        essay.stop()
     }
 }

@@ -39,7 +39,7 @@ function start(storage = new Map(), revision = '') {
   });
   for (const script of scripts) script.runInContext(context);
   return vm.runInContext(`({
-    bank, topicKeys, get state(){return state}, session, current, pool, draw, here, choose, advance, run,
+    lookup,examBank,examRight,examSelect,examInput,examPoints,bank, topicKeys, get state(){return state}, session, current, pool, draw, here, choose, advance, run,
     makeRound, concepts, cases27, restore, pathKeys, score, xp, today, byID, study, change, settings, pathway, reviewIds,
     blueprint, mixCounts, topicLabel, modal: () => dialog.innerHTML, keyPress, selectCorrect, explaining,
     programOf, tracks, programs, trackIds, trackName, studyChecks, studyObjectives, studyCases, studyCalc,
@@ -841,4 +841,115 @@ test('moved topics keep old sessions and require an ungraded numerical selection
   assert.equal(resumed.today(),0);
   assert.ok(!resumed.pool('cvol').some(q=>q.family===fx.family));
   assert.ok(resumed.pool('crisk').some(q=>q.id===fx.id));
+});
+
+test('exam format keeps study and test progress independent, with fixed options and correct review',()=>{
+ const storage=new Map(), app=start(storage);
+ for(const id of [1,'frm1','frm2',2]){
+   app.run('level',id);
+   const original=app.session();
+   app.run('examMode','exam');
+   assert.match(app.view(),/Exam format/);
+   app.run('examStart',id===2?'sets':'single');
+   const r=app.session();
+   assert.equal(r.cards.length,id===2?4:10);
+   const c=app.here(r),q=app.lookup(c.id);
+   assert.deepEqual(Array.from(c.order),Array.from(q.fixed));
+   if(id===2)assert.match(app.view(),/Case and exhibits/);
+   app.choose(c.order.indexOf(0));app.advance();app.run('explain');app.run('guess',c.id);app.run('close');
+   app.run('bookmark');
+   const reloaded=start(storage);
+   assert.equal(reloaded.here(reloaded.session()).id,c.id);
+   assert.ok(reloaded.here(reloaded.session()).graded);
+   assert.ok(reloaded.reviewIds('guessed').includes(c.id));
+   app.run('nav','tests');app.run('examStart',id===2?'sets':'single');
+   assert.equal(app.session().cards.length,id===2?12:20);
+   const testIds=app.session().cards.map(c=>c.id);
+   if(id!==2)assert.equal(testIds.filter(x=>app.lookup(x).numeric).length,id==='frm1'?11:8);
+   app.run('nav','review');app.run('reviewType','guessed');app.run('reviewOne',c.id);
+   assert.deepEqual(app.here(app.session()).order,c.order);
+   app.run('nav','practice');app.run('examMode','drill');
+   assert.strictEqual(app.session(),original);
+ }
+});
+
+test('all published examples show the checked letter and the exact numeric order',()=>{
+ const app=start();
+ for(const item of app.examBank){
+   for(const id of item.ids){
+     const q=app.lookup(id);
+     if(q.essay){
+       assert.equal(item.data.parts.length,3);
+       assert.equal(item.data.parts.reduce((n,p)=>n+p.points,0),12);
+       assert.ok(app.examRight(item.data.parts[0]));
+       continue;
+     }
+     const src=item.data.questions?.[q.index]||item.data;
+     assert.equal(q.fixed.indexOf(0),'ABCD'.indexOf(src.answer));
+     assert.equal(q.choices.length,item.kind.startsWith('F')?4:3);
+     if(q.numeric){
+       const nums=q.fixed.map(j=>Number(q.choices[j].replace(/[^0-9.-]/g,'')));
+       assert.ok(nums.every((x,i)=>Number.isFinite(x)&&(!i||x>nums[i-1])),id);
+     }
+   }
+ }
+});
+
+test('CBT drafts survive relaunch and cannot draw justification credit from a wrong selection',()=>{
+ const store=new Map();let app=start(store);
+ app.run('level',3);
+ for(const route of ['pm','wealth','private']){
+   app.run('pathway',route);app.run('examMode','exam');app.run('examStart','written');
+   const r=app.session(),c=app.here(r),item=app.lookup(c.id).group;
+   assert.ok(item.kind==='CR'&&app.view().includes('textarea'));
+   assert.doesNotMatch(app.view(),/Guideline answer/);
+   app.run('essaySubmit');assert.equal(c.locked,false);
+   const part=item.data.parts[0],wrong=app.examSelect(part).find(x=>x!==app.examRight(part));
+   app.run('essayChoice',wrong);
+   for(const i of ['0','1','2'])app.examInput({dataset:{draft:i},value:'A saved <response> '+i});
+   app=start(store);
+   assert.match(app.view(),/saved &lt;response&gt;/);
+   app.run('essaySubmit');
+   assert.match(app.view(),/No justification credit/);
+   const saved=app.here(app.session());
+   for(const [i,p] of item.data.parts.entries())for(const j of p.rubric_items.keys())app.examInput({dataset:{tick:i+'-'+j},checked:true});
+   assert.equal(app.examPoints(saved),12-part.points);
+   app.run('essaySubmit');assert.ok(app.session().done);
+   app.run('examNew');app.run('examStart','mixed');
+   const groups=new Set(app.session().cards.map(c=>app.lookup(c.id).group));
+   assert.equal(groups.size,6);
+   assert.equal([...groups].filter(g=>g.kind==='CR').length,3);
+   assert.equal([...groups].filter(g=>g.topic===route).length,2);
+   assert.ok([...groups].every(g=>!app.pathKeys.includes(g.topic)||g.topic===route));
+ }
+});
+
+test('full papers use unique exercises and every Level III route is balanced across halves',()=>{
+ const app=start();
+ app.run('nav','tests');
+ for(const [id,n] of [[1,180],[2,88],['frm1',100],['frm2',80]]){
+   app.run('level',id);app.run('examMode','exam');
+   assert.match(app.view(),/Full-length practice/);
+   app.run('examStart','paper');
+   const r=app.session(),unique=new Set(r.cards.map(c=>c.id));
+   assert.equal(unique.size,n);
+   assert.equal(r.cards.length,n);
+   if(id===2){
+     for(let j=0;j<n;j+=4)assert.equal(new Set(r.cards.slice(j,j+4).map(c=>app.lookup(c.id).group)).size,1);
+   }
+ }
+ app.run('level',3);
+ for(const route of app.pathKeys){
+   app.run('pathway',route);app.run('examMode','exam');app.run('examStart','paper');
+   const cards=app.session().cards;
+   const groups=Array.from(new Set(cards.map(c=>app.lookup(c.id).group)));
+   assert.equal(groups.length,22);
+   assert.equal(groups.filter(g=>g.topic===route).length,7);
+   assert.equal(groups.filter(g=>g.kind==='CR').length,11);
+   assert.equal(groups.filter(g=>g.tier==='Hard').length,4);
+   assert.equal(groups.filter(g=>g.tier==='Easy').length,4);
+   assert.equal(groups.slice(0,11).filter(g=>g.kind==='CR').length,5);
+   assert.ok(groups.every(g=>!app.pathKeys.includes(g.topic)||g.topic===route));
+   assert.equal(cards.length,55);
+ }
 });

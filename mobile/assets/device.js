@@ -94,10 +94,12 @@ window.FinchDevice=(()=>{
  }
  function calculator(){
    const card=here(session());
-   if(!card||!byID.get(card.id).numeric)return;
+   const q=card&&lookup(card.id);
+   if(!q||(!q.numeric&&!q.essay))return;
+   const prompt=q.essay?examHTML(q.group.data.parts.find(p=>p.is_calculation).prompt.replaceAll('**','')):q.q;
    if(card!==active){active=card;clear()}
    const keys='AC ⌫ ± ÷ 7 8 9 × 4 5 6 − 1 2 3 + 0 . % = √ xʸ'.split(' ');
-   show('Calculator',`<p class="calc-prompt">${byID.get(card.id).q}</p>
+   show('Calculator',`<p class="calc-prompt">${prompt}</p>
      <div class="calc-screen"><small id="calc-pending">${operation?previous+' '+operation:''}</small>
      <output id="calc-value">${entry}</output></div>
      <div class="keypad">${keys.map(k=>`<button data-key="${k}">${k}</button>`).join('')}${btn('Done','close')}</div>`,'calculator');

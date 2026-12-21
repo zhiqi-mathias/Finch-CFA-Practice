@@ -1,5 +1,7 @@
 # Finch review rules
 
+For the CFA and FRM exam bank also run the [Python checks](condition/README.md). The quick-drill template counts and spacing rules below apply to Quick drills. Exam format uses track-specific option order, spacing, fixed cases and written rubrics.
+
 Run `node test.cjs` before publishing a change. This loads the same scripts as the app, generates the full bank, and runs both the study-flow tests and `quality.cjs`. No installation or network access is needed. A failure should identify the family, question, pool or behavior to investigate.
 
 ## Before adding a question

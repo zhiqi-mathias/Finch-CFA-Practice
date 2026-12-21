@@ -65,7 +65,7 @@ function restore(prior){
  for(const level of trackIds){
    const src=prior.levels[level],dest=data.levels[level];
    if(!src)continue;
-   const valid=id=>byID.get(id)?.level===level;
+   const valid=id=>lookup(id)?.level===level;
    if(natural(src.attempts))dest.attempts=src.attempts;
    if(natural(src.correct))dest.correct=Math.min(dest.attempts,src.correct);
    for(const key of Object.keys(reviewLists)){
@@ -90,6 +90,7 @@ function restore(prior){
 }
 function restoreRounds(src,dest,level,path,legacy,olderChoices){
  const allowed=t=>!path||!pathKeys.includes(t)||t===path;
+ restoreExam(src,dest,level,allowed);
  const topics=['all',...(isCfa(level)?['new27']:[]),...topicKeys[level].filter(allowed)];
  if(path)topics.push('core');
  if(topics.includes(src.topic))dest.topic=src.topic;
@@ -101,7 +102,7 @@ function restoreRounds(src,dest,level,path,legacy,olderChoices){
    for(const c of round.cards){
      if(typeof c?.id!=='string')return null;
      const id=legacy?c.id.replace(/^(.+)(?=-\d+$)/,family=>replacements.get(family)??family):c.id;
-     const q=byID.get(id),i=cards.length,t=round.topic;
+     const q=lookup(id),i=cards.length,t=round.topic;
      const moved=t==='cvol'&&q?.family==='caia2:currency-compounded-return'&&(olderChoices||c.moved===true);
      if(!q||q.level!==level||!allowed(q.topic)||used.has(q.id)||
         !(moved||t==='all'||t===q.topic||(t==='core'&&!pathKeys.includes(q.topic))||(t==='new27'&&q.added27)))return null;
@@ -162,7 +163,7 @@ function topicLabel(t){
 }
 const allowed=t=>!needsPathway()&&(!focused()||!pathKeys.includes(t)||t===pathway());
 const reviewIds=kind=>current()[kind].filter(id=>{
- const q=byID.get(id);
+ const q=lookup(id);
  return q?.level===state.level&&allowed(q.topic);
 });
 const defaultReview=()=>study().review?.list||Object.keys(reviewLists).find(key=>reviewIds(key).length)||'missed';
@@ -293,14 +294,15 @@ function sample(n,available,firstId=null){
 }
 function makeRound(ids,title,topic){
  const cards=ids.map(id=>{
-   const q=byID.get(id);
-   const order=shuffle(q.choices.map((_,index)=>index));
+   const q=lookup(id);
+   const order=q.fixed||shuffle(q.choices.map((_,index)=>index));
    return {id,order,pick:null,graded:false};
  });
  return {cards,title,topic,index:0,done:false};
 }
 function session(){
  if(needsPathway())return null;
+ if(examActive())return study()[examSlot()]||null;
  let p=study();
  if(page==='practice'){
    if(!p.practice[p.topic])p.practice[p.topic]=makeRound(draw(10,p.topic,current().attempts===0),'Practice',p.topic);
@@ -363,7 +365,7 @@ function programBar(){
 function settings(prefix=''){
  const program=programOf(state.level),ids=programs[program];
  const guideName=program==='CFP'?'U.S. guide':'2027 guide';
- const t=activeTopic(),showTopic=page!=='review'&&!needsPathway();
+ const t=activeTopic(),showTopic=page!=='review'&&!needsPathway()&&!examActive();
  const choices=['all',...(isCfa(state.level)?['new27']:[]),...(focused()?['core']:[]),...topicKeys[state.level].filter(allowed)];
  const optionLabel=k=>focused()&&k==='all'?'Core + pathway':focused()&&k===pathway()?'Pathway only':topicLabel(k);
  const levelLabel=program==='FRM'?'Part':'Level';
@@ -384,7 +386,7 @@ function side(){
  el('mobile-exams').innerHTML=programBar();
  el('goal').innerHTML=goal();
  el('settings').innerHTML=`<h2>${icon('slider',22)}${settingsLabel()}</h2>`+settings();
- const summary=needsPathway()?'Choose pathway':state.level===3&&(page==='review'||activeTopic()==='all')?pathwayLabel():page==='review'?state.mode:topicLabel(activeTopic());
+ const summary=examActive()?(focused()?pathwayLabel():'Exam format'):needsPathway()?'Choose pathway':state.level===3&&(page==='review'||activeTopic()==='all')?pathwayLabel():page==='review'?state.mode:topicLabel(activeTopic());
  el('quick').innerHTML=`<button data-act="settings" class="context${state.level===3?' level3':''}"><b>${trackName(state.level)}</b><span class="dot">·</span>${summary}</button>${btn(icon('slider',18)+'Settings','settings','adjust')}`;
 }
 const correctCard=c=>c.graded&&c.pick===0;
@@ -394,7 +396,7 @@ function explanation(q,selected){
  return q.full+(q.mistake&&selected===q.mistake.value?' '+q.mistake.reason:'');
 }
 function questionFor(card){
- const q=byID.get(card.id);
+ const q=lookup(card.id);
  if(card.earlier&&q.family==='cfp:tax-equivalent-yield')return earlierYieldExample(q);
  return q;
 }
@@ -412,11 +414,11 @@ function question(r){
    `<div class="feedback" role="status"><div class="lined"><h2>${icon('close',21)}Not quite</h2>${btn(flipLabel(),'flip','flip')}</div>
     <p><strong>${letters[c.order.indexOf(0)]} is correct.</strong> ${explanation(q,c.earlier?null:choices[c.pick])}</p></div>`;
  }
- return `${page==='practice'?'':`<div class="lined subhead"><div class="row">${icon(page)}${page==='tests'?'Test':'Review'} · ${trackName(state.level)}</div>${btn(page==='tests'?'End test':'Back to review','exit','smallbtn')}</div>`}
+ return `${r.exam?`<div class="lined subhead"><span>${trackName(state.level)}</span>${btn('End session','examExit','smallbtn')}</div>`:page==='practice'?'':`<div class="lined subhead"><div class="row">${icon(page)}${page==='tests'?'Test':'Review'} · ${trackName(state.level)}</div>${btn(page==='tests'?'End test':'Back to review','exit','smallbtn')}</div>`}
   <div class="progress"><label>${sectionLabel(r)} ${r.index+1} <span>of ${r.cards.length}</span></label>${track(r.index+1,r.cards.length)}
   ${device&&q.numeric?device.calcButton():''}
   ${tool('bookmark','bookmark',saved?'Remove bookmark':'Bookmark question',saved?'saved':'',23)}</div>
-  <div class="prompt ${q.q.length>135?'long':''}">
+  ${examHeader(q)}<div class="prompt ${q.q.length>135?'long':''}">
    <div class="topic-line"><div class="tag">${icon('trend',18)}${topicLabel(q.topic)}</div>${q.added27?btn('New in Finch','guide','new-card'):''}</div>
    <h1 id="question">${q.q}</h1>
   </div>${c.earlier?'<p class="mini">Answer choices have changed since this attempt. Your score is saved. Only the correct answer is shown.</p>':''}
@@ -430,7 +432,7 @@ function question(r){
   ${btn(graded?(r.index===r.cards.length-1?'See results':'Continue'):'Check answer','advance')}`;
 }
 function hints(r){
- if(!r||r.done)return '';
+ if(!r||r.done||lookup(here(r).id).essay)return '';
  const done=here(r).graded;
  const keys=here(r).order.map((_,i)=>`<kbd>${letters[i]}</kbd>`).join('');
  return `<div class="hints">${done?'':`<div class="keys">${keys}<span>Select answer</span></div>`}<div class="keys"><kbd>Enter</kbd><span>${done?'Continue':'Check answer'}</span></div></div>`;
@@ -468,7 +470,7 @@ function reviewPage(){
  ${items.length?`${reviewView==='guessed'?'<p class="mini guess-hint">You got these right but wanted another try. Remove each one when you can explain it.</p>':''}
  ${btn('Practice '+Math.min(items.length,10)+' question'+(items.length>1?'s':''),'reviewAll')}
  <div class="reviewlist">${items.slice().reverse().map(id=>{
- const q=byID.get(id),questionButton=btn(`<span class="micro">${topicLabel(q.topic)}</span>${q.q}`,'reviewOne','',id);
+ const q=lookup(id),questionButton=btn(`<span class="micro">${topicLabel(q.topic)}</span>${q.q}`,'reviewOne','',id);
  return reviewView==='guessed'?`<div class="guess-row">${questionButton}${tool('close','removeGuess','Remove from Guessed','',18,id)}</div>`:questionButton;
  }).join('')}</div>`:`<div class="empty"><div class="badge">${icon(reviewView==='saved'?'bookmark':'review',38)}</div><h2>${list.empty}</h2>
  <p class="desc">${list.hint}</p>${btn('Go to practice','nav','textlink','practice')}</div>`}`;
@@ -476,8 +478,12 @@ function reviewPage(){
 function render(reset=false){
  const r=session();
  header();side();
- el('workspace').innerHTML=needsPathway()?pathwayPicker():r?(r.done?result(r):question(r)):page==='tests'?testsPage():reviewPage();
- el('hints').innerHTML=hints(r);
+ const card=r&&here(r),q=card&&lookup(card.id);
+ const content=needsPathway()?pathwayPicker():r?
+   (r.done?(r.exam?examResult(r):result(r)):q.essay?essayView(r,card,q):question(r)):
+   examActive()?examCover():page==='tests'?testsPage():reviewPage();
+ el('workspace').innerHTML=examBar()+content;
+ el('hints').innerHTML=hints(r)+(supportsExam()&&(r||!examActive())?`<p class="mini exam-note">${examDisclaimer}</p>`:'');
  save();
  if(reset){window.scrollTo({top:0,behavior:'instant'});el('workspace').focus({preventScroll:true})}
 }
@@ -507,6 +513,7 @@ function choose(i){
 function advance(){
  const r=session();if(!r||r.done)return;
  const p=current(),c=here(r);
+ if(lookup(c.id).essay)return;
  if(c.pick===null){
    const box=document.querySelector('.answers');box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');
    return notice('Choose an answer first.');
@@ -520,6 +527,7 @@ function advance(){
   play(yes?'right':'wrong');render();revealAnswer();
   if(today()===state.daily)notice('Daily goal reached!');
  }else{
+  if(r.exam)return examAdvance(r);
   if(r.index<r.cards.length-1)r.index++;
   else{
     r.done=true;play('done');
@@ -558,7 +566,7 @@ function showCorrect(index=0,focus=''){
  const scroll=dialog.scrollTop;
  show(r.done?'Correct answers':'Why it’s correct',`<div class="correct-detail">
   ${picker}
-  <h3 id="explained-prompt" tabindex="-1">${q.q}</h3>
+  ${q.group?examCase(q.group):''}<h3 id="explained-prompt" tabindex="-1">${q.q}</h3>
   <div class="correct-choice"><b>${letter}</b><span>${q.choices[0]}</span>${icon('check',20)}</div>
   <div class="lined"><h3>${state.mode} explanation</h3>${btn(flipLabel(),'flip','flip')}</div>
   <p>${explanation(q)}</p>
@@ -627,7 +635,7 @@ function guide(){
  <table aria-label="2027 exam topic weights"><tbody>${rangeRows}</tbody></table>
  <p class="mini">New mixed rounds use targets within these ranges. Short sets round to whole questions. Topic drills, 2027 additions and review use their own question pools.</p>
  </details>
- <p class="mini">Finch offers independent multiple-choice practice for selected learning outcomes. ${level===1?'':level===2?'Questions are standalone drills for Level II concepts. ':'Level III written responses are outside this app. '}Use the official material for full exam preparation.</p>
+ <p class="mini">Quick drills are standalone practice. Choose Exam format for ${level===1?'timed pacing targets':level===2?'four-question cases':'item sets and self-assessed written responses'}. Use the official material for full exam preparation.</p>
  ${device?'':`<h3>CFA Institute resources</h3>
  <div class="sources">${outlines.map(key=>link(files+curriculumLinks[key],(topics[key]||levelNames[level])+' outline')).join('')}
  ${link(files+'curriculum-update-2027.pdf','2027 changes')}${link('https://www.cfainstitute.org/standards/professionals/code-ethics-standards','Ethics guidance')}</div>`}
@@ -717,6 +725,7 @@ async function resetProgress(){
  notice(persistent?'Progress reset.':'Reset for this visit only. Browser storage is unavailable.');
 }
 function run(act,val){
+ if(act.startsWith('exam')||act.startsWith('essay'))return examRun(act,val);
  const p=study();
  switch(act){
  case 'nav':
@@ -739,7 +748,7 @@ function run(act,val){
    if(!dialog.open||dialog.dataset.type!=='reset')return;
    return resetProgress();
  case 'guide':return guide();
- case 'practice27':return change('topic','new27');
+ case 'practice27':study().examOn=false;return change('topic','new27');
  case 'settings':return mobile();
  case 'edit':
     return show('Daily goal',`<p>How many questions do you want to answer each day?</p><form id="goalform"><label for="target" class="name">Questions per day</label><input id="target" type="number" required min="1" max="500" step="1" value="${state.daily}" inputmode="numeric"><button type="submit" class="action">Save goal</button></form>`);
@@ -815,6 +824,7 @@ dialog.addEventListener('click',e=>{
  const b=dialog.getBoundingClientRect();
  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close();
 });
+document.addEventListener('input',e=>examInput(e.target));
 document.addEventListener('submit',e=>{if(e.target.id==='goalform'){e.preventDefault();saveDaily()}});
 document.addEventListener('change',e=>{
  if(e.target.matches('[data-correct-index]')&&explaining())showCorrect(Number(e.target.value));
@@ -823,7 +833,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||dialog.open||e.target.matches('select,input,textarea'))return;
- const c=session();if(!c||c.done)return;
+ const c=session();if(!c||c.done||lookup(here(c).id).essay)return;
  const letter=letters.indexOf(e.key.toUpperCase());
  if(letter>=0&&letter<here(c).order.length&&e.key.length===1){e.preventDefault();el('workspace').focus({preventScroll:true});choose(letter);return}
  if(e.key==='Enter'){

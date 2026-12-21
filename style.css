@@ -474,3 +474,31 @@ dialog[data-type=correct]{width:min(530px,94vw)}
  [data-theme=dark] :is(.seg button:not(.active),.quiet,.smallbtn,.reviewlist button):hover{color:var(--blue2);background:var(--soft-hover);border-color:#678dcc}
  [data-theme=dark] :is(.explain-link,.new-card):hover{background:#1f574b}
 }
+
+/* Exam-format cases and written work */
+.exam-selector{margin:0 0 1.25rem}
+.exam-selector button{min-height:42px}
+.exam-caption{margin:1rem 0 .6rem;color:var(--blue2);font-size:.94rem;font-weight:850}
+.exam-case{margin:.8rem 0 1.1rem;background:var(--soft);border-radius:16px;overflow-wrap:anywhere;padding:.85rem 1rem;min-width:0}
+.exam-case summary{color:var(--blue2);font-weight:850;cursor:pointer;line-height:1.6}
+.exam-case p,.exam-part p,.exam-part li{font-size:1rem;line-height:1.58;font-weight:550;margin:.9rem 0}
+.exam-case li{margin:.4rem 0}
+.exam-scroll{max-width:100%;overflow:auto;border:1px solid var(--light);border-radius:10px;background:var(--surface)}
+.exam-case table{width:100%;border-collapse:collapse;font-size:.95rem;line-height:1.4;overflow-wrap:normal}
+.exam-case td,.exam-case th{border-bottom:1px solid var(--light);padding:.55rem;text-align:left;min-width:6rem}
+.exam-case th{color:var(--blue2)}
+.exam-launch{display:flex;justify-content:space-between;align-items:center}
+.exam-launch small{display:block;font-size:.94rem;font-weight:650;color:var(--muted);margin-top:.15rem}
+.exam-note{text-align:center;font-size:.82rem;line-height:1.45;color:var(--muted);max-width:44rem;margin:1.25rem auto;padding:0 .4rem}
+.exam-part{border-top:1px solid var(--light);padding:1rem 0}
+.exam-part h3{margin:1rem 0 .5rem}
+.exam-prompt{white-space:pre-line}
+.exam-part textarea{display:block;box-sizing:border-box;background:var(--surface);color:var(--ink);font:inherit;font-size:1rem;line-height:1.5;resize:vertical;padding:.8rem;border:1.5px solid var(--muted);border-radius:12px;width:100%;margin-top:.7rem}
+.exam-choice{flex-wrap:wrap}
+.exam-choice button{min-height:44px;overflow-wrap:anywhere;white-space:normal}
+.exam-check{display:flex;gap:.65rem;align-items:start;padding:.7rem 0;font-size:1rem;line-height:1.4}
+.exam-check input{width:1.2rem;height:1.2rem;flex-shrink:0;accent-color:var(--blue);margin:0}
+.exam-check b{color:var(--green);white-space:nowrap}
+.exam-error{color:var(--red)}
+.exam-case .exam-case{background:var(--surface)}
+.exam-part ul{padding-left:1.2rem}

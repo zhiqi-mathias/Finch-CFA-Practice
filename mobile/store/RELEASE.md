@@ -2,7 +2,7 @@
 
 **Both listings are pending.** The price in the listing file records the intended one-time purchase. Confirm **US$1.99** on each US storefront before submission. No purchases or subscriptions are implemented inside Finch. The open-source repository and existing web edition remain available separately.
 
-The proposed identifier is `io.github.zhiqimathias.finchpractice` and the first build is 1.0.0 (1). Check identifier and title availability against the publisher account before registration. Verify ownership, contact information, support email, distribution countries, rating questionnaires, banking and applicable tax agreements with the account holder. Use the mobile [support](https://finch-cfa-study.quick-badge-0539.chatgpt.site/support.html) and [privacy](https://finch-cfa-study.quick-badge-0539.chatgpt.site/privacy.html) URLs. The draft screenshots are offline browser renders. Confirm the layout on supported mobile devices before using them for review.
+The proposed identifier is `io.github.zhiqimathias.finchpractice` and the current candidate is 1.1.0 (2). Check identifier and title availability against the publisher account before registration. Verify ownership, contact information, support email, distribution countries, rating questionnaires, banking and applicable tax agreements with the account holder. Use the mobile [support](https://finch-cfa-study.quick-badge-0539.chatgpt.site/support.html) and [privacy](https://finch-cfa-study.quick-badge-0539.chatgpt.site/privacy.html) URLs. The draft screenshots are offline browser renders. Confirm the layout on supported mobile devices before using them for review.
 
 ## Android
 
