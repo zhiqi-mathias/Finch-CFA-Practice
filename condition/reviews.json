@@ -793,15 +793,15 @@
   },
   "l1-active": {
     "model": "condition-qwen",
-    "request": "ae3d6fd087f4b3110096059ad19764fc3927426026252463445e61dc6170d97f",
+    "request": "685a5cbb1c732f3f5434e1d98bdbfe284f22e06d25fefbe66659d800b6bccb74",
     "solver": {
-      "brief_work": "sha256:fda7de0a1c9d884629424c74d8ea42b2d619ad91ab53d44df362b1ddbb6a0049",
+      "brief_work": "sha256:718fe3b1fe1e9ae0d567c7c344eab1897ce92bb98055a8c46aa0be8359a5f25e",
       "chosen": "C",
       "ambiguous": false,
       "curriculum_accurate": true
     },
     "grade": null,
-    "digest": "f8ab248b537ba60b645142547212944e14b7a44f69dfcb8b45f2430b04f25d7d"
+    "digest": "ef1256e6f9e554639c0430319dab7fac9cf6e2954fa3deb5dfd5a996d17bb4f2"
   },
   "l1-money": {
     "model": "mlx-community/Qwen3-4B-Instruct-2507-4bit",
