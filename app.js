@@ -695,13 +695,15 @@ function showStats(){
  const repo='https://github.com/zhiqi-mathias/Finch-CFA-Practice';
  const revision=document.querySelector('meta[name="finch-revision"]')?.content;
  const ref=/^[0-9a-f]{40}$/.test(revision)?revision:'refs/heads/main';
+ const hosted=document.querySelector('meta[name="finch-source"]')?.content==='bundled';
+ const download=hosted?'finch-source.zip':repo+'/archive/'+ref+'.zip';
  show('Your progress',`<div class="goal">${goal()}</div>
  <div class="lined"><h3>All exams</h3><strong>${fmt(xp())} XP</strong></div>
  <p>${streak()}-day streak. Answer a question each day to keep it going. Each correct answer earns 10 XP.</p>
  <h3>${trackName(state.level)}</h3>${metrics([[fmt(p.attempts),'Attempts'],[fmt(p.correct),'Correct'],[p.attempts?Math.round(100*p.correct/p.attempts)+'%':'—','Accuracy']])}
  ${device?device.privacyButton():`<p class="mini">Progress is stored in this browser. Finch is an independent study tool with original questions and numerical variants.</p>
  <p class="mini">${refs.map(externalLink).join(' · ')}</p>
- <p class="mini"><a href="${repo}" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="${repo}/archive/${ref}.zip">Download Finch source (ZIP)</a> · MIT license</p>`}
+ <p class="mini"><a href="${repo}" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="${download}">Download Finch source (ZIP)</a> · MIT license</p>`}
  ${btn('Reset progress','reset','quiet')}`,'stats');
 }
 function saveDaily(){
