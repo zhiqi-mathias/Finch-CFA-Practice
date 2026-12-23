@@ -970,6 +970,7 @@ test('calculation comparisons respect display order and explanation mode',()=>{
       count++;
       const html=app.examComparison(q,1);
       assert.equal(q.work.find(x=>x.right).value,q.choices[0]);
+      assert.ok(html.includes('class="calc-right"'));
       assert.ok(html.includes('Your choice</span> <b>'+q.choices[1]+'</b>'));
       assert.equal(q.work.map(x=>x.value).join('|'),q.fixed.map(i=>q.choices[i]).join('|'));
       if(item.kind==='L1')assert.ok(!html.includes('USD-'));

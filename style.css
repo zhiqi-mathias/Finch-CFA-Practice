@@ -505,9 +505,9 @@ dialog[data-type=correct]{width:min(530px,94vw)}
 
 .calc-compare{margin-top:.8rem;line-height:1.4}
 .calc-compare summary{cursor:pointer;font-weight:850;color:var(--blue2)}
-.calc-compare ul{list-style:none;padding:0;margin:.6rem 0;display:grid;gap:.45rem}
+.calc-compare ul{list-style:none;padding:0;margin:.6rem 0;display:grid;grid-template-columns:minmax(0,1fr);gap:.45rem}
 .calc-compare li{border:1px solid var(--light);border-radius:12px;color:var(--ink);background:var(--surface);padding:.65rem .8rem}
 .calc-compare li span{color:var(--muted);font-weight:750;margin-right:.45rem}
-.calc-compare li.key span{color:var(--green)}
-.calc-compare li.picked span{color:var(--red)}
+.calc-compare li.calc-right span{color:var(--green)}
+.calc-compare li.calc-pick span{color:var(--red)}
 .calc-compare code{display:block;white-space:normal;overflow-wrap:anywhere;font-size:.94rem;margin-top:.22rem}

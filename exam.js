@@ -38,7 +38,7 @@ function examComparison(q,pick){
   const chosen=q.choices[pick];
   const rows=q.work.map(row=>{
     const label=row.right?'Correct':row.value===chosen?'Your choice':'Other choice';
-    return '<li class="'+(row.right?'key':row.value===chosen?'picked':'')+'"><span>'+label+'</span> '+
+    return '<li class="'+(row.right?'calc-right':row.value===chosen?'calc-pick':'')+'"><span>'+label+'</span> '+
       '<b>'+row.value+'</b><code>'+row.formula+'</code></li>';
   }).join('');
   return '<details class="calc-compare"><summary>Compare calculations</summary><ul>'+rows+'</ul></details>';
