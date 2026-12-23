@@ -5,8 +5,12 @@ const examHTML=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').repla
 const examLevel={L1:1,L2:2,L3:3,CR:3,F1:'frm1',F2:'frm2'};
 const examCards=new Map(),examCases=new Map();
 const lookup=id=>examCards.get(id)||byID.get(id);
-for(const item of examBank){
+// Retired cases remain available for history, saved work and open sessions.
+// Only the active pool may be used to start a fresh exam.
+for(const item of [...examArchive,...examBank]){
+  if(examCases.has(item.id))throw Error('Duplicate exam ID');
   const {kind,topic,data,id}=item,level=examLevel[kind];
+  const display=text=>examHTML(kind.startsWith('F')?text:text.replace(/\b([A-Z]{3})-(?=\d)/g,'-$1'));
   item.level=level;
   item.ids=[];
   examCases.set(id,item);
@@ -16,15 +20,28 @@ for(const item of examBank){
     continue;
   }
   for(const [i,q] of (data.questions||[data]).entries()){
-    const cid=id+'_'+i,vals=Object.values(q.options).map(examHTML),answer='ABCD'.indexOf(q.answer);
+    const cid=id+'_'+i,vals=Object.values(q.options).map(display),answer='ABCD'.indexOf(q.answer);
     const choices=[vals[answer],...vals.filter((_,i)=>i!==answer)];
-    const simple=examHTML(q.explanation);
+    const simple=display(q.explanation);
+    const work=q.is_calculation?Object.entries(q.options).map(([key,value])=>({
+      value:display(value),formula:examHTML(q.calc_expressions[key]).replaceAll('**','^').replaceAll('*',' × ').replaceAll('/',' ÷ '),right:key===q.answer
+    })):null;
     const detail=q.is_calculation?' '+examHTML(q.calc_expressions[q.answer])+' ≈ '+choices[0]+'.':'';
-    examCards.set(cid,{id:cid,level,topic,family:id,group:item,index:i,q:examHTML(q.stem),choices,
+    examCards.set(cid,{id:cid,level,topic,family:id,group:item,index:i,q:display(q.stem),choices,work,
       fixed:vals.map(v=>choices.indexOf(v)),numeric:q.is_calculation,simple,
-      full:simple+detail+' '+examHTML(q.distractor_rationale)});
+      full:simple+detail+' '+display(q.distractor_rationale)});
     item.ids.push(cid);
   }
+}
+function examComparison(q,pick){
+  if(!q.work||state.mode==='Simple')return '';
+  const chosen=q.choices[pick];
+  const rows=q.work.map(row=>{
+    const label=row.right?'Correct':row.value===chosen?'Your choice':'Other choice';
+    return '<li class="'+(row.right?'key':row.value===chosen?'picked':'')+'"><span>'+label+'</span> '+
+      '<b>'+row.value+'</b><code>'+row.formula+'</code></li>';
+  }).join('');
+  return '<details class="calc-compare"><summary>Compare calculations</summary><ul>'+rows+'</ul></details>';
 }
 const examDisclaimer='Independent original practice. Finch is not affiliated with, authorized by or endorsed by CFA Institute or the Global Association of Risk Professionals (GARP).';
 const supportsExam=()=>isCfa(state.level)||programOf(state.level)==='FRM';
@@ -108,7 +125,7 @@ function examCase(item,open=false){
 function examHeader(q){
   if(!q.group)return '';
   const item=q.group;
-  return '<div class="exam-caption">'+(item.kind==='CR'?'Written response':item.data.questions?'Item set · '+(q.index+1)+' of 4':'Single question')+
+  return '<div class="exam-caption">'+(examArchive.includes(item)?'Earlier edition · ':'')+(item.kind==='CR'?'Written response':item.data.questions?'Item set · '+(q.index+1)+' of 4':'Single question')+
     ' · '+item.tier+' · '+(item.data.vignette?'12 min per case':({L1:90,F1:144,F2:180})[item.kind]+' sec target')+'</div>'+examCase(item,q.essay||q.index===0);
 }
 function examCover(){
@@ -132,7 +149,7 @@ function examCover(){
   }
   return '<div class="exam-caption">'+trackName(level)+(level===3?' · '+pathwayLabel():'')+'</div><h1>Exam format</h1>'+
     '<p class="desc">'+summary+' available. Times are pacing guides. Your work stays on this device.</p>'+
-    '<div class="answers">'+options+'</div><p class="mini exam-note">'+examDisclaimer+'</p>';
+    '<div class="answers">'+options+'</div><p class="mini exam-note">'+examDisclaimer+(device?'':'<br>Finch Web 1.2.0 · Question bank '+(examBank.every(r=>r.revision===12)?'1.2':'1.1'))+'</p>';
 }
 function examDraw(kind){
   const testing=page==='tests',level=state.level,p=study();

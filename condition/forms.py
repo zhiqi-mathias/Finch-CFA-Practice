@@ -29,13 +29,16 @@ def full_sets(rows,route):
                 continue
             yield [r['id'] for r in group]
 
-def compile_forms(rows):
+def compile_forms(rows,write=True):
     result={}
     for route in ROUTES:
         plans=list(full_sets(rows,route))
         require(plans,'no balanced 22-case form for '+route)
         result[route]=random.Random(2027).sample(plans,min(12,len(plans)))
-    (ROOT.parent/'exam-forms.js').write_text('const examForms='+json.dumps(result,separators=(',',':'))+';\n')
+    data='const examForms='+json.dumps(result,separators=(',',':'))+';\n'
+    if write:
+        (ROOT.parent/'exam-forms.js').write_text(data)
+    return data
 
 if __name__=='__main__':
     from test_condition import read_bank

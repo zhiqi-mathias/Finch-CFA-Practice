@@ -14,7 +14,7 @@ CLICHE = re.compile(r'\b(Meridian|Northbridge|Westhaven|Hartwell|Larchmont|Belwi
 SPOON = re.compile(r'percent squared|white noise with positive|finite expected losses|multilateral netting, default waterfalls|15% .{0,18}haircut|haircut.{0,15}15%|75% .{0,10}inflow|inflow.{0,14}75%|^Under the Merton structural|A risk analyst at a regional bank|[\u0370-\u03ff]',re.I)
 CMD = set('Determine Justify Recommend Calculate Explain Discuss Identify Contrast Evaluate Formulate'.split())
 ISO = r'USD|EUR|GBP|JPY|CHF|CAD|AUD|HKD|CNY|INR|NZD'
-NUM = re.compile(rf'(?P<before>(?:(?:{ISO}) ?|[$€£])?)(?P<number>-?(?:\d{{1,3}}(?:,\d{{3}})+|\d+)(?:\.(?P<dec>\d+))?)(?P<after>%|x| (?:percent|million|billion|thousand|bps|contracts|shares|years|days|months|basis points))?')
+NUM = re.compile(rf'(?P<negative>-(?=[A-Z]))?(?P<before>(?:(?:{ISO}) ?|[$€£])?)(?P<number>-?(?:\d{{1,3}}(?:,\d{{3}})+|\d+)(?:\.(?P<dec>\d+))?)(?P<after>%|x| (?:percent|million|billion|thousand|bps|contracts|shares|years|days|months|basis points))?')
 OPS = {ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:operator.truediv,ast.Pow:operator.pow}
 
 
@@ -46,7 +46,7 @@ def safe_eval_expr(expr):
 def sync(expr,display,strict=False):
     m=NUM.fullmatch(display)
     require(m, 'unrecognized number '+display)
-    raw=m['number'].replace(',','')
+    raw=(m['negative'] or '')+m['number'].replace(',','')
     places=len(m['dec'] or '')
     n=safe_eval_expr(expr)
     if m['after']=='%' and 0<abs(n)<1 and abs(100*n-float(raw))<abs(n-float(raw)):
@@ -54,8 +54,14 @@ def sync(expr,display,strict=False):
         n=safe_eval_expr(expr)
     fmt=(',' if ',' in display else '')+'.'+str(places)+'f'
     shown=m['before']+format(n,fmt)+(m['after'] or '')
+    shown=re.sub(rf'^({ISO})-',r'-\1',shown)
     require(not strict or shown==display, 'mismatched calculation '+shown+' vs '+display)
     return (n,shown,expr)
+
+
+def printed(display):
+    m=NUM.fullmatch(display)
+    return float((m['negative'] or '')+m['number'].replace(',',''))
 
 
 def normalize(contract, data, plan):
@@ -64,9 +70,13 @@ def normalize(contract, data, plan):
         raise ValueError(errors[0].message[:200])
     s=copy.deepcopy(data)
     frm=contract=='FRM'
+    modern=plan.get('revision')==12 or plan.get('id','').startswith('v12-')
     def fix(t):
         t=t.strip().replace('—',', ').replace('–','-').replace('−','-')
-        return re.sub(rf'\b({ISO})\s*(?=-?\d)',r'\1 '+'' if frm else r'\1', t)
+        t=re.sub(rf'\b({ISO})\s*(?=-?\d)',r'\1 ' if frm else r'\1',t)
+        if not modern:return t
+        return (re.sub(rf'-({ISO}) (?=\d)',r'\1 -',t) if frm else
+                re.sub(rf'\b({ISO})-(?=\d)',r'-\1',t))
     def text(t):
         require(t.strip() and not CLICHE.search(t) and not re.search(r'\b(NOT|EXCEPT|TRUE/FALSE)\b',t),'forbidden or missing text')
         require(not frm or not SPOON.search(t),'FRM style or disclosed rule')
@@ -81,7 +91,10 @@ def normalize(contract, data, plan):
         q['explanation']=fix(q['explanation'])
         q['distractor_rationale']=fix(q['distractor_rationale'])
         if frm:
-            wc(stem,18,65 if rc else 35)
+            if modern:
+                wc(stem,40 if rc else 18,90 if rc else 65)
+            else:
+                wc(stem,18,65 if rc else 35)
             name=plan['opener']
             direct=bool(re.match(r'^(?:Which|How|What|When|Why|Where|In which)\b',stem))
             require({'second_person_you': bool(re.match('^You[r]? ',stem)),
@@ -105,6 +118,8 @@ def normalize(contract, data, plan):
             require(not BAD_OPTIONS.search(v),'forbidden option '+v)
             if rc:
                 n,v,e=sync(e,v)
+                if not modern and not frm:
+                    v=re.sub(rf'^-({ISO})(?=\d)',r'\1-',v)
                 require(not frm or not re.search(r'\.\d{4}',v),'overprecise FRM number')
             else:
                 require(not e, 'unexpected formula')
@@ -117,7 +132,7 @@ def normalize(contract, data, plan):
         if rc:
             require(len({(NUM.fullmatch(r[2])['before'],NUM.fullmatch(r[2])['after'],len(NUM.fullmatch(r[2])['dec'] or '')) for r in rows})==1,'mixed units')
             for a,b in zip(rows,rows[1:]):
-                for x,y in [(a[0],b[0]),(float(NUM.fullmatch(a[2])['number'].replace(',','')),float(NUM.fullmatch(b[2])['number'].replace(',','')))]:
+                for x,y in [(a[0],b[0]),(printed(a[2]),printed(b[2]))]:
                     require((y-x)/max(abs(x),abs(y),1e-9)>=(.01 if frm else .005 if contract=='L1' else .002)-1e-12,'close options')
         ans=q['answer']
         for key,(_,old,v,e) in zip('ABCD',rows):

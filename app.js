@@ -412,7 +412,7 @@ function question(r){
     ${btn(icon('practice',18)+'Show explanation','explain','explain-link')}
    </div>`:
    `<div class="feedback" role="status"><div class="lined"><h2>${icon('close',21)}Not quite</h2>${btn(flipLabel(),'flip','flip')}</div>
-    <p><strong>${letters[c.order.indexOf(0)]} is correct.</strong> ${explanation(q,c.earlier?null:choices[c.pick])}</p></div>`;
+    <p><strong>${letters[c.order.indexOf(0)]} is correct.</strong> ${explanation(q,c.earlier?null:choices[c.pick])}</p>${examComparison(q,c.pick)}</div>`;
  }
  return `${r.exam?`<div class="lined subhead"><span>${trackName(state.level)}</span>${btn('End session','examExit','smallbtn')}</div>`:page==='practice'?'':`<div class="lined subhead"><div class="row">${icon(page)}${page==='tests'?'Test':'Review'} · ${trackName(state.level)}</div>${btn(page==='tests'?'End test':'Back to review','exit','smallbtn')}</div>`}
   <div class="progress"><label>${sectionLabel(r)} ${r.index+1} <span>of ${r.cards.length}</span></label>${track(r.index+1,r.cards.length)}
@@ -569,7 +569,7 @@ function showCorrect(index=0,focus=''){
   ${q.group?examCase(q.group):''}<h3 id="explained-prompt" tabindex="-1">${q.q}</h3>
   <div class="correct-choice"><b>${letter}</b><span>${q.choices[0]}</span>${icon('check',20)}</div>
   <div class="lined"><h3>${state.mode} explanation</h3>${btn(flipLabel(),'flip','flip')}</div>
-  <p>${explanation(q)}</p>
+  <p>${explanation(q)}</p>${examComparison(q,0)}
   <button class="guess-toggle" data-act="guess" data-value="${card.id}" aria-pressed="${marked}">${guessText}</button>
   <div class="correct-actions">
    ${index>0?btn('Previous','explain','quiet',index-1):''}

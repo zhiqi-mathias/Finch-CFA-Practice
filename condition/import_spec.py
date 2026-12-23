@@ -15,4 +15,11 @@ result['openers'] = dict(re.findall(r'^\| \*\*\d+%\*\* \| `(\w+)` \| `([^`]+)`',
 result['tiers'] = dict(re.findall(r'^- \*\*`(\w+)`.*?：`([^\n`]+)`',doc,re.M))
 result['tiers'] = {k:v for k,v in result['tiers'].items() if k in ('Easy','Standard','Hard')}
 assert len(result['openers'])==4 and all(t in result['tiers'] for t in ('Easy','Standard','Hard'))
-Path(__file__).with_name('contracts.json').write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n')
+# Preserve local policy upgrades. Imports update schemas, never replace the
+# audited writer constraints with a prior revision of the external templates.
+path=Path(__file__).with_name('contracts.json')
+current=json.loads(path.read_text())
+for t in tracks:
+    result[t]['writer']=current[t]['writer']
+result['tiers']=current['tiers']
+path.write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n')

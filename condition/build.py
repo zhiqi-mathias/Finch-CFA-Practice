@@ -1,7 +1,7 @@
 """Stage blind requests, then build exclusively from approved records."""
 import json
 from collections import Counter
-from pipeline import ROOT, CONTRACTS, track, blind, gate, fingerprint, normalize, require, alerts, solver_schema, schema_ok
+from pipeline import prepare, ROOT, CONTRACTS, blind, gate, fingerprint, require, alerts, solver_schema, schema_ok
 
 def source():
     # Candidate inputs are deliberately excluded from published bank files.
@@ -39,6 +39,7 @@ def run():
     folder.mkdir(exist_ok=True)
     queue={}
     passed=[]
+    evidence={}
     pending=[]
     reports={}
     holds=json.loads((ROOT/'holds.json').read_text())
@@ -46,11 +47,14 @@ def run():
         kind=r['kind']
         key=r['id']
         try:
-            s=normalize(track(kind),r['data'],r)
+            r=dict(r,revision=12)
+            notes=r.pop('evidence',None)
+            s=prepare(r,dict(data=r['data'],evidence=notes))
+            evidence[key]=notes
             # A material ambiguity found during a separate content check vetoes
             # the item regardless of the language model's numeric score.
             require(key not in holds,holds.get(key,'manual hold'))
-            packet=dict(kind=kind,blind=blind(kind,r['topic'],s))
+            packet=dict(kind=kind,blind=blind(kind,r['topic'],s),binding=fingerprint([r,fingerprint(notes)]))
             rec=request(folder,packet)
             if not rec:
                 pending.append(key)
@@ -64,10 +68,11 @@ def run():
                     continue
                 grade=align['grade']
             gate(kind,s,rec['solver'],grade)
-            reports[key]={**rec,'grade':grade,'digest':fingerprint(s)}
+            reports[key]={**rec,'grade':grade,'digest':fingerprint(s),'evidence':fingerprint(notes)}
             passed.append({**r,'data':s})
         except (ValueError,ArithmeticError,SyntaxError) as e:
             queue[key]=str(e)
+    (folder/'evidence.json').write_text(json.dumps(evidence,indent=1))
     (folder/'excluded.json').write_text(json.dumps(queue,indent=2))
     (folder/'approved.json').write_text(json.dumps(passed,indent=1))
     (folder/'reports.json').write_text(json.dumps(reports,indent=1))

@@ -12,6 +12,12 @@ Finch is a free, open-source study app. Choose **CFA**, **FRM**, **CAIA** or **C
 
 Tap the moon beside the sound button for **Night** mode, or the sun to return to **Light**. In **Settings → Appearance**, choose **System** to follow your device again. Finch remembers the preference locally across all exams.
 
+## Web 1.2.0
+
+After answering a calculation in Exam format, open **Compare calculations** in the Standard explanation. You can check how each option was calculated, including the one you picked. Simple mode keeps the short explanation.
+
+The live exam bank remains at **1.1**. The next bank is still under review. The [release checks](condition/README.md) now evaluate individual difficulty bands and keep previous attempts separate from revised exercises. This release covers the web app and repository only.
+
 ## Exam format for CFA and FRM
 
 Select **Practice → Exam format** for a short session or **Tests → Exam format → Full-length practice** for a complete paper. Times are pacing guides. You can close a session and pick it up on the same device. Short sessions and full papers draw from the same pool.

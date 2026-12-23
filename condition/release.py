@@ -93,6 +93,8 @@ def verify(records,reports,complete=True):
         require(s==row['data'] and report['digest']==sig and sig not in seen,'changed or repeated question')
         seen.add(sig)
         task=dict(kind=k,blind=blind(k,row['topic'],s))
+        if row.get('revision')==12:
+            task['binding']=fingerprint([row,report['evidence']])
         require(report['request'] in [fingerprint(task)]+[fingerprint(dict(task,attempt=j)) for j in range(2,5)],'blind input')
         gate(k,s,report['solver'],report['grade'])
     if not complete:
@@ -118,6 +120,19 @@ def receipt(value):
             for k,v in value.items()}
 
 
+def retire(previous,records):
+    active={r['id']:r for r in records}
+    retired=[]
+    for old in previous:
+        new=active.get(old['id'])
+        if not new:
+            retired.append(old)
+        else:
+            require(all(new.get(f)==old.get(f) for f in ('data','kind','topic','types')),
+                    'new content requires a fresh ID')
+    return retired
+
+
 def release():
     folder=ROOT/'runs'
     passed=json.loads((folder/'approved.json').read_text())
@@ -135,11 +150,27 @@ def release():
         group=[approved[r['id']] for r in pinned if r['kind']==k] if pinned else choose(pool,k)
         print(k,len(group),'of',len(pool),flush=True)
         records+=group
+    verify(records,reports)
+    if '--stage' in sys.argv:
+        (folder/'selection.json').write_text(json.dumps(records,ensure_ascii=False))
+        return
+    from calibration import require_release
+    notes=json.loads((folder/'evidence.json').read_text())
+    for r in records:
+        require(r.get('revision')==12 and fingerprint(notes[r['id']])==reports[r['id']]['evidence'],'missing author evidence')
+    summary=require_release(records,folder,notes)
+    previous=json.loads((ROOT.parent/'exam-bank.js').read_text().split('=',1)[1].strip().removesuffix(';'))
+    old=retire(previous,records)
+    archive=ROOT.parent/'exam-archive.js'
+    retired=json.loads(archive.read_text().split('=',1)[1].strip().removesuffix(';'))
+    require(not {r['id'] for r in retired}&{r['id'] for r in records},'retired ID reused')
+    from forms import compile_forms
+    plans=compile_forms(records,write=False)
     if '--check' in sys.argv:
         return
-    verify(records,reports)
-    from forms import compile_forms
-    compile_forms(records)
+    (ROOT.parent/'exam-forms.js').write_text(plans)
+    (ROOT/'calibration.json').write_text(json.dumps(summary,indent=2)+'\n')
+    archive.write_text('const examArchive='+json.dumps(retired+old,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';\n')
     (ROOT/'reviews.json').write_text(json.dumps({r['id']:receipt(reports[r['id']]) for r in records},indent=2,ensure_ascii=False)+'\n')
     body=json.dumps(records,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
     (ROOT.parent/'exam-bank.js').write_text('const examBank='+body+';\n')

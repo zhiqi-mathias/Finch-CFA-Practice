@@ -9,7 +9,7 @@ const source = name => readFileSync(join(__dirname, name), 'utf8');
 const scripts = Array.from(source('index.html').matchAll(/<script src="([^"]+)"/g),
   ([, name]) => new vm.Script(source(name), { filename: name }));
 
-function start(storage = new Map(), revision = '') {
+function start(storage = new Map(), revision = '', migrateExam = '') {
   let seed = 1234;
   const math = Object.create(Math);
   math.random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2**32;
@@ -37,9 +37,12 @@ function start(storage = new Map(), revision = '') {
     localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
     setTimeout() {}, clearTimeout() {}
   });
-  for (const script of scripts) script.runInContext(context);
+  for (const script of scripts) {
+    if(migrateExam&&script===scripts.at(-2))vm.runInContext(migrateExam,context);
+    script.runInContext(context);
+  }
   return vm.runInContext(`({
-    lookup,examBank,examRight,examSelect,examInput,examPoints,bank, topicKeys, get state(){return state}, session, current, pool, draw, here, choose, advance, run,
+    lookup,examBank,examComparison,examPool,examRight,examSelect,examInput,examPoints,bank, topicKeys, get state(){return state}, session, current, pool, draw, here, choose, advance, run,
     makeRound, concepts, cases27, restore, pathKeys, score, xp, today, byID, study, change, settings, pathway, reviewIds,
     blueprint, mixCounts, topicLabel, modal: () => dialog.innerHTML, keyPress, selectCorrect, explaining,
     programOf, tracks, programs, trackIds, trackName, studyChecks, studyObjectives, studyCases, studyCalc,
@@ -952,4 +955,50 @@ test('full papers use unique exercises and every Level III route is balanced acr
    assert.ok(groups.every(g=>!app.pathKeys.includes(g.topic)||g.topic===route));
    assert.equal(cards.length,55);
  }
+});
+
+test('calculation comparisons respect display order and explanation mode',()=>{
+  const app=start();
+  let count=0;
+  for(const item of app.examBank){
+    for(const id of item.ids){
+      const q=app.lookup(id);
+      if(!q.numeric){
+        assert.equal(app.examComparison(q,0),'');
+        continue;
+      }
+      count++;
+      const html=app.examComparison(q,1);
+      assert.equal(q.work.find(x=>x.right).value,q.choices[0]);
+      assert.ok(html.includes('Your choice</span> <b>'+q.choices[1]+'</b>'));
+      assert.equal(q.work.map(x=>x.value).join('|'),q.fixed.map(i=>q.choices[i]).join('|'));
+      if(item.kind==='L1')assert.ok(!html.includes('USD-'));
+      app.state.mode='Simple';
+      assert.equal(app.examComparison(q,0),'');
+      app.state.mode='Standard';
+    }
+  }
+  assert.equal(count,235);
+});
+
+test('old grades stay with archived IDs while resumed papers and bookmarks survive',()=>{
+  const store=new Map();
+  let app=start(store);
+  app.run('examMode','exam');app.run('examStart','single');
+  const old=app.here(app.session()).id,group=app.lookup(old).group.id;
+  app.run('bookmark');app.run('pick',0);app.run('advance');
+  assert.ok(app.here(app.session()).graded);
+  app=start(store,'',`{
+    const n=examBank.findIndex(r=>r.id===${JSON.stringify(group)});
+    examArchive.push(examBank[n]);
+    examBank[n]={...examBank[n],id:'v12-'+examBank[n].id};
+  }`);
+  assert.equal(app.here(app.session()).id,old);
+  assert.ok(app.here(app.session()).graded);
+  assert.ok(app.current().saved.includes(old));
+  assert.ok(app.current().seen[old]);
+  assert.equal(app.current().seen['v12-'+old],undefined);
+  assert.ok(app.examPool().some(r=>r.id==='v12-'+group));
+  assert.ok(!app.examPool().some(r=>r.id===group));
+  assert.match(app.view(),/Earlier edition/);
 });

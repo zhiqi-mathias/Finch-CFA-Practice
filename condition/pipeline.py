@@ -64,12 +64,34 @@ def writer_task(plan):
     k=plan['kind']
     contract=CONTRACTS[track(k)]
     types=['calculation' if t else 'conceptual' for t in plan['types']]
-    params=dict(topic=plan['topic_name'],desc=plan['focus'],difficulty_tier=CONTRACTS['tiers'][plan['tier']],
+    depth={'Easy':'One direct inference is appropriate.',
+           'Standard':'Require two linked inferences. For calculations combine two relationships.',
+           'Hard':'Require two or three linked decisions with a timing, tax, convention or policy interaction.'}
+    params=dict(depth=depth[plan['tier']],topic=plan['topic_name'],desc=plan['focus'],difficulty_tier=CONTRACTS['tiers'][plan['tier']],
                 pathway_or_core=plan.get('route','Core'),part=PARTS[k].removeprefix('FRM '),
                 opener_style=CONTRACTS['openers'].get(plan.get('opener'),''),item_type=types[0] if types else '',
                 stem_word_budget='30-45 words' if types and types[0]=='calculation' else '25-45 words')
     params.update({f'q{i+1}t':t for i,t in enumerate(types)})
-    return contract['system'],contract['writer'].format(**params),contract['schema']
+    evidence=obj(focus=text(minLength=1),steps=dict(type='array',items=text(),minItems=1),
+                 facts=dict(type='array',items=text(),minItems=1),
+                 traps=dict(type='object',additionalProperties=text()))
+    schema=obj(data=contract['schema'],evidence=dict(type='array',items=evidence))
+    note=(" Return data in final option order. In a separate evidence array give the objective, "
+          "necessary steps, verbatim facts and one distinct error mechanism keyed by every incorrect "
+          "letter per subtask. For written parts use empty traps. Never include these notes in data.")
+    return contract['system'],contract['writer'].format(**params)+note,schema
+
+
+def prepare(plan,raw):
+    """One envelope and one acceptance rule for batch and callback writers."""
+    from evidence import validate
+    params=dict(plan,topic_name=plan.get('topic_name',plan.get('topic')),focus=plan.get('focus',''))
+    schema_ok(writer_task(params)[2],raw)
+    row=dict(plan,revision=12)
+    s=normalize(track(plan['kind']),raw['data'],row)
+    require(s==raw['data'],'submit canonical order, values and units before mapping option evidence')
+    validate(dict(row,data=s),raw['evidence'])
+    return s
 
 def schedule(kind):
     # Per-topic (items, calculations). L2/L3/CR count whole cases.
@@ -155,12 +177,12 @@ def produce(plan,writer,solver,grader,manual):
     for _ in range(4):
         try:
             raw=writer(*task)
-            s=normalize(track(k),raw,plan)
+            s=prepare(plan,raw)
             sol=solver(k,blind(k,plan['topic_name'],s),solver_schema(k))
             schema_ok(solver_schema(k),sol)
             grade=grader(s,sol,CONTRACTS['align']) if k=='CR' else None
             gate(k,s,sol,grade)
-            return s,sol,grade
+            return s,sol,grade,raw['evidence']
         except (ArithmeticError,LookupError,ValueError,SyntaxError,TypeError) as exc:
             failures.append(str(exc)[:250])
     manual.append({'id':plan['id'],'failures':failures})
